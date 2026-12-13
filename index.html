@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Karteikarten</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Karteikarten"><meta name="theme-color" content="#2b4a9b">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--ink:#1a1a1a;--mut:#6b6b6b;--line:#dcdcdc;--acc:#2b4a9b;--bg:#fff;--fld:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#ececec;--mut:#a0a0a0;--line:#444;--acc:#8fb0ff;--bg:#181818;--fld:#242424}}
+:root[data-theme="dark"]{--ink:#ececec;--mut:#a0a0a0;--line:#444;--acc:#8fb0ff;--bg:#181818;--fld:#242424}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font:16px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+[hidden]{display:none!important}
+.ui{max-width:760px;margin:0 auto;padding:0 16px 60px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 -16px 16px;padding:0 12px;z-index:11;overflow-x:auto}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:13px 10px;background:none;color:var(--mut);white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink);font-weight:600}
+h2{font:600 12px system-ui;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:24px 0 8px}
+textarea,input[type=text]{width:100%;font:inherit;padding:9px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px;background:var(--fld);color:var(--ink)}
+#txt{font:20px/1.4 Georgia,serif;min-height:84px}
+select{font:inherit;padding:6px;background:var(--fld);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+button{font:inherit;padding:7px 13px;border:1px solid var(--ink);background:var(--fld);color:var(--ink);border-radius:6px;cursor:pointer}
+button.p{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lnk{background:none;border:0;padding:2px 4px;font-size:.85em;color:inherit;opacity:.6;cursor:pointer;text-decoration:underline}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font:20px Georgia,serif}
+.chip{padding:3px 9px;border:1px solid var(--line);border-radius:6px;cursor:pointer;background:var(--fld)}
+.chip.used{border-color:hsl(var(--h) 55% 50%);background:hsl(var(--h) 60% 50%/.18)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.mut{color:var(--mut);font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.item,.lib{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.seg{position:relative}
+.seg input{position:absolute;opacity:0}
+.seg span{display:inline-block;padding:5px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer;background:var(--fld)}
+.seg input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+.seg input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.pn{border:1px solid var(--line);border-left:4px solid hsl(var(--h) 55% 50%);border-radius:8px;padding:10px 12px;margin:12px 0}
+.ph{display:flex;gap:8px;margin-bottom:8px}.ph input{font-weight:600;margin:0}.ph button{border-color:var(--line);color:var(--mut)}
+.tgb{padding:4px 12px;border-color:var(--line);color:var(--mut);border-radius:99px}
+.tgb.on{border-color:hsl(var(--h) 55% 50%);background:hsl(var(--h) 60% 50%/.18);color:var(--ink)}
+.cb{border-left:2px solid hsl(var(--h) 55% 50%);padding:2px 0 0 10px;margin:12px 0 4px}
+.cb>b{display:block;font-size:13px;margin-bottom:6px}.cb input[type=text],.cb textarea.ml{margin-bottom:6px}
+textarea.ml{resize:none;overflow:hidden;line-height:1.35}
+.ph textarea.ml{font-weight:600;margin:0}
+.warn{color:#b3261e}
+#stat{margin-left:auto;align-self:center;font-size:12px;color:var(--mut);white-space:nowrap;padding:0 4px 0 12px;position:sticky;right:0;background:var(--bg)}
+#stat.bad{color:#b3261e;font-weight:600}
+input[type=number]{font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--fld);color:var(--ink);width:5.5em}
+a{color:var(--acc)}
+.combo{position:relative}
+.dd{position:absolute;left:0;right:0;top:calc(100% - 8px);z-index:12;max-height:40vh;overflow:auto;background:var(--fld);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.dd div{padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--line)}.dd div:last-child{border:0}
+.dd .on,.dd div:hover{background:hsl(215 60% 50%/.16)}.dd .new{color:var(--mut)}
+#msg{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;max-width:90%;z-index:20}
+#msg:empty{display:none}
+#sheets{background:#e8e8e8;padding:10px 0}
+.sheet{width:210mm;height:297mm;margin:0 auto 10px;background:#fff;color:#000;display:grid;
+ grid-template-columns:repeat(3,var(--cw));grid-template-rows:repeat(6,var(--ch));justify-content:center;align-content:center;page-break-after:always;break-after:page}
+.card{width:var(--cw);height:var(--ch);outline:.15mm solid #ccc;display:flex;flex-direction:column;padding:2mm;font-family:Georgia,serif}
+.q{height:7mm;font:6.5pt/1.2 system-ui,sans-serif;display:flex;align-items:center}
+.box{flex:1;border:.35mm solid #000;padding:1.6mm;overflow:hidden;position:relative;line-height:1.25;word-break:break-word;hyphens:auto}
+.back{padding:4mm 2mm}
+.back .box{padding-right:9mm}
+.grid{position:absolute;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,2.3mm);grid-template-rows:repeat(7,2.3mm);border-top:.2mm solid #000;border-left:.2mm solid #000}
+.grid i{border-right:.2mm solid #000;border-bottom:.2mm solid #000}
+.grid i:nth-child(-n+3){border-top:0}
+.empty{outline:none}
+.card .mut{color:#555}
+#sheets{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px}td,th{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+select{font:inherit;padding:6px;background:var(--fld);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+summary{cursor:pointer;margin:18px 0 6px}
+#set-t .item{flex-wrap:wrap;align-items:center}#set-t input,#set-t textarea.ml{flex:1 1 140px;width:auto;margin:0}
+@media print{.ui{display:none}#sheets{background:none;padding:0}.sheet{margin:0}.card{outline:none}@page{size:A4;margin:0}body{-webkit-print-color-adjust:exact}}
+#sheets.off{display:none}
+@media print{#sheets.off{display:block}}
+</style></head><body>
+<div class="ui">
+<nav id="tabs"><button data-tab="erfassen">Erfassen</button><button data-tab="lernen">Lernen</button><button data-tab="pruefen">Einträge</button><button data-tab="print">Drucken</button><button data-tab="anki">Anki</button><button data-tab="set">Einstellungen</button><span id="stat">…</span></nav>
+
+<section data-s="erfassen">
+<div class="row"><label class="seg"><input type="radio" name="mode" value="s" checked><span>Satz</span></label><label class="seg"><input type="radio" name="mode" value="w"><span>Nur ein Wort</span></label></div>
+<div class="combo"><input type="text" id="src" placeholder="Quelle, z. B. Süddeutsche Zeitung" autocomplete="off"><div class="dd" id="dd-src" hidden></div></div>
+<div class="combo"><input type="text" id="sub" placeholder="Unterquelle (Folge, Kapitel, Artikel), optional" autocomplete="off"><div class="dd" id="dd-sub" hidden></div></div>
+<div id="m-s"><textarea id="txt" placeholder="Satz einfügen …"></textarea>
+<div class="chips" id="chips"></div></div>
+<div id="m-w" hidden><input type="text" id="word" placeholder="Wort, z. B. die Nostalgie" autocomplete="off"><div class="mut" id="wlinks" style="margin-bottom:8px"></div></div>
+<div class="bar"><button class="p" id="addv" disabled>+ Vokabel</button><span class="mut" id="seltxt"></span></div>
+<div id="panels"></div>
+<div class="bar" style="margin-top:16px"><button class="p" id="save">Speichern &amp; nächster Satz</button><button id="new">Verwerfen</button></div>
+</section>
+
+
+<section data-s="lernen" hidden>
+<div id="rv-home">
+<h2>Heute</h2><div id="rv-sum"></div>
+<div class="bar"><button class="p" id="rv-start">Starten</button></div>
+<div class="mut" id="rv-box" style="margin-top:8px"></div>
+<details><summary>Einstellungen und Export</summary>
+<div class="row"><label>Neue Karten pro Tag <input type="number" id="rv-new" min="0" max="200" style="width:5em"></label></div>
+<div class="row"><label>Lückensatz und Herkunft aussetzen ab Stufe <input type="number" id="rv-ret" min="0" max="7" style="width:4em"></label><span class="mut">(0 = nie)</span></div>
+<div class="row"><label>Nächste Ebene ab Stufe <input type="number" id="rv-unl" min="0" max="7" style="width:4em"></label><span class="mut">(0 = alles sofort)</span></div>
+<div class="bar"><button id="rv-exp">Verlauf als CSV speichern</button></div>
+<div class="mut">Ebenen pro Wort: 1 Lückensatz · 2 Bedeutung, Herkunft, Aussprache · 3 Neuer Satz, Grammatik, Verwendung. Eine Ebene wird freigeschaltet, wenn alle Karten der vorigen die gewählte Stufe erreicht haben. Stufen: 1, 2, 4, 8, 16, 32, 64 Tage. Richtig = eine Stufe höher, falsch = zurück auf Stufe 1 (und in dieser Sitzung noch einmal).</div>
+</details>
+</div>
+<div id="rv-card" hidden>
+<div class="row" style="justify-content:space-between"><span class="mut" id="rv-prog"></span><button class="lnk" id="rv-ed">Bearbeiten</button></div>
+<div id="rv-edit" hidden class="cb"></div>
+<div class="mut" id="rv-q" style="margin-top:12px"></div>
+<div id="rv-f" style="font:24px Georgia,serif;margin:6px 0 12px"></div>
+<div id="rv-new-in" hidden><textarea id="rvs" placeholder="Dein neuer Satz …"></textarea>
+<div class="bar"><button id="rvc">Satz mit Claude prüfen</button></div>
+<div id="rvfb" style="white-space:pre-wrap;font:16px/1.5 Georgia,serif;margin:8px 0"></div>
+<div id="rvfu" hidden><div id="rvfth"></div><div class="row"><textarea rows="1" class="ml" id="rvfq" placeholder="Nachfragen … (Strg+Enter sendet)" autocomplete="off" style="flex:1"></textarea><button id="rvfs">Senden</button></div></div>
+<div id="rvn" hidden><div class="mut">Bedeutung</div><textarea rows="1" class="ml" id="rvdef" placeholder="Definition des Wortes" autocomplete="off"></textarea>
+<div class="mut" style="margin-top:8px">Verwendung</div><textarea id="rvuse" rows="2" style="min-height:56px" placeholder="z. B. typisch: mit etwas fortfahren"></textarea>
+<div class="mut" style="margin-top:8px">Grammatik</div><textarea id="rvnote" rows="2" style="min-height:56px" placeholder="Grammatik-Notiz, z. B. meist im Plural"></textarea>
+<div class="row"><label><input type="checkbox" id="rvwhole"> Gesamtkarte: Grammatik-Notiz erscheint auf einer Karte</label></div>
+<div class="bar"><button class="p" id="rvnsave">Speichern</button></div></div></div>
+<div class="bar"><button class="p" id="rv-show">Antwort zeigen</button></div>
+<div id="rv-back" hidden><hr><div id="rv-b" style="font:24px Georgia,serif;margin:10px 0"></div>
+<div class="bar"><button id="rv-no">Falsch</button><button class="p" id="rv-yes">Richtig</button></div></div>
+<div class="bar" style="margin-top:14px"><button id="rv-end">Sitzung beenden</button></div>
+</div>
+</section>
+
+<section data-s="pruefen" hidden>
+<h2>Wort prüfen &amp; verbessern</h2>
+<input type="text" id="pq" placeholder="Wort suchen …" autocomplete="off">
+<div class="row" id="plist" style="margin:8px 0"></div>
+<div id="pdet" hidden>
+<h2 id="ptitle" style="margin-bottom:2px"></h2>
+<div class="mut" id="pctx" style="margin-bottom:8px"></div>
+<textarea rows="1" class="ml" id="pdef" placeholder="Bedeutung (Definition)"></textarea>
+<textarea id="puse" rows="2" style="min-height:56px" placeholder="Verwendung, z. B. typisch: mit etwas fortfahren"></textarea>
+<textarea id="pnote" rows="2" style="min-height:56px" placeholder="Grammatik-Notiz, z. B. meist im Plural"></textarea>
+<div id="psug" hidden class="row"><span class="mut">Vorschlag für die Verwendung:</span> <span id="psugt"></span> <button id="psuga">Anhängen</button></div>
+<div class="row"><button class="tgb" id="pwhole" aria-pressed="false">Gesamtkarte (Grammatik)</button><span class="mut">Zeigt Wortart-Angaben und Grammatik-Notiz auf einer Karte.</span></div>
+<textarea id="ps" placeholder="Eigenen Übungssatz zum Wort einfügen …"></textarea>
+<div class="bar"><button id="pchk">Satz mit Claude prüfen</button><span class="mut" id="pnosmp" hidden>Die Prüfung mit Claude ist nicht eingerichtet (Einstellungen → Claude-Anbindung).</span></div>
+<div id="pfb" style="white-space:pre-wrap;margin:10px 0;font:16px/1.5 Georgia,serif"></div>
+<div id="pfu" hidden><div id="pfth"></div><div class="row"><textarea rows="1" class="ml" id="pfq" placeholder="Nachfragen … (Strg+Enter sendet)" autocomplete="off" style="flex:1"></textarea><button id="pfs">Senden</button></div></div>
+<div class="bar"><button class="p" id="psave">Eintrag speichern</button></div>
+<div class="mut">Beim Speichern wird der Eintrag beim nächsten Anki-Export als geändert mitgenommen. Bereits gedruckte Karten ändern sich dadurch nicht.</div>
+</div>
+<h2>Alle Sätze</h2><div id="lib"></div>
+</section>
+
+<section data-s="print" hidden>
+<div class="row"><label><input type="checkbox" id="unp" checked> nur noch nicht gedruckte Karten</label></div>
+<div class="bar"><button class="p" id="prev">Bögen anzeigen</button><button id="print">Drucken / PDF</button><button id="mark">Als gedruckt markieren</button></div>
+<div class="mut" id="pinfo" style="margin-top:8px">Beidseitig drucken, Wenden an der langen Kante, Skalierung 100 %.</div>
+</section>
+
+<section data-s="anki" hidden>
+<div class="mut" style="margin-bottom:10px">Erzeugt eine Importdatei für Anki (Notiztyp „Karteikarte DE“, Stapel „Deutsch“). Auf dem iPad: Datei in „Dateien“ antippen, dann öffnet sie sich in AnkiMobile.</div>
+<div class="row"><label><input type="checkbox" id="anew" checked> nur neue oder geänderte Einträge</label></div>
+<div class="bar"><button class="p" id="aexp">CSV für Anki speichern</button></div>
+<div class="mut" id="ainfo" style="margin-top:8px"></div>
+<div id="bwbox" hidden>
+<h2>Basiswörter</h2>
+<div class="mut">Eigener Notiztyp „Basiswort DE“. Einmalig <b>Basiswort-DE-Starter.apkg</b> in Anki importieren, danach diese CSV.</div>
+<div class="bar" style="margin-top:8px"><button class="p" id="bexp">CSV Basiswörter speichern</button></div>
+<div class="mut" id="binfo" style="margin-top:8px"></div>
+</div>
+<h2>Kontextkarten in Anki aussetzen</h2>
+<div class="mut">Karten wie Lückensatz und Herkunft helfen nur anfangs. Sind ihre Intervalle lang geworden, suche sie im Anki-Browser, markiere alle Treffer und setze sie aus (Suspend). Ausgesetzte Karten erscheinen nicht mehr und bleiben erhalten.</div>
+<div class="row" id="susp-t" style="margin-top:8px"></div>
+<div class="row"><label>ab Intervall <input type="number" id="susp-d" min="1"> Tagen</label></div>
+<textarea id="susp-q" readonly style="font:13px monospace;min-height:64px"></textarea>
+<div class="bar"><button id="susp-c">Suche kopieren</button></div>
+<textarea id="aout" hidden style="font:12px monospace;min-height:110px;margin-top:8px"></textarea>
+</section>
+
+<section data-s="set" hidden>
+<div class="bar"><button class="p" id="syncnow">Jetzt mit Datenbank abgleichen</button></div>
+<div class="mut" id="bkinfo" style="margin:8px 0"></div>
+<details><summary>Kartentypen und Wortarten</summary>
+<h2>Kartentypen</h2><div id="set-t"></div><button id="add-t">+ Kartentyp</button>
+<h2>Wortarten</h2><div class="mut">Pro Zeile ein Feld: „Name“ = Textfeld, „Name: a | b | c“ = Auswahl. Vorsatz + = Karte automatisch, wenn ausgefüllt; ? = Karte nur auf Wunsch. „&gt; Frage“ legt die Frage fest.</div>
+<div id="set-c"></div><button id="add-c">+ Wortart</button>
+</details>
+<details id="apibox" hidden><summary>Claude-Anbindung (Satzprüfung)</summary>
+<div class="mut" style="margin:6px 0">Für die Satzprüfung brauchst du einen API-Schlüssel von console.anthropic.com. Er bleibt nur auf diesem Gerät. Kosten pro Prüfung: Bruchteile eines Cents.</div>
+<input type="password" id="apikey" placeholder="API-Schlüssel (sk-ant-…)" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font:inherit;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--fld);color:var(--ink);margin-bottom:8px">
+<select id="apimodel" style="font:inherit;padding:8px;margin-bottom:8px"></select>
+<div class="bar"><button class="p" id="apisave">Speichern und testen</button><button id="apiclear">Schlüssel entfernen</button></div>
+<div class="mut" id="apistat"></div>
+</details>
+<details><summary>Manuelles Backup (Export / Import)</summary>
+<textarea id="bk" style="font:12px monospace;min-height:56px" placeholder="Backup-Text hier einfügen und „Import“ tippen"></textarea>
+<div class="bar"><button id="exp">Export (in Feld)</button><button id="imp">Import (aus Feld)</button></div>
+<div class="bar"><button id="expf">Backup als Datei speichern</button><label class="tgb" style="cursor:pointer">Backup-Datei laden<input type="file" id="bkfile" accept=".json,application/json" hidden></label></div>
+</details>
+</section>
+</div>
+<div id="sheets" class="off"></div>
+<div id="msg" role="status"></div>
+<script>
+const CW='66mm',CH='46mm',COLS=3,ROWS=6;
+/* Standalone mode: when the page runs outside Claude, provide the same small interface (claude.use) itself */
+if(!window.claude){(function(){
+ const MODELS={'claude-sonnet-5-5':'Sonnet 5.5','claude-haiku-5-5':'Haiku 5.5','claude-opus-5-5':'Opus 5.5'};
+ const sample=async(prompt)=>{
+  const key=localStorage.getItem('kk-apikey')||'';const model=localStorage.getItem('kk-model')||'claude-sonnet-5-5';
+  const bad=c=>{const e=new Error(c);e.code=c;return e};
+  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:1500,messages:[{role:'user',content:prompt}]})})}catch(e){throw bad('network')}
+  if(r.status===429)throw bad('rate_limited');
+  if(r.status===401||r.status===403||r.status===402)throw bad('bad_key');
+  if(!r.ok)throw bad('failed');
+  const j=await r.json();return{text:(j.content||[]).map(x=>x.text||'').join('')};
+ };
+ window.claude={standalone:true,models:MODELS,use:async n=>{
+  if(n==='sample')return localStorage.getItem('kk-apikey')?sample:null;
+  if(n==='downloads')return{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}};
+  return null}};
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+})()}
+document.documentElement.style.setProperty('--cw',CW);document.documentElement.style.setProperty('--ch',CH);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const escb=x=>esc(x).replace(/\n/g,'<br>');
+const msg=t=>{$('msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').textContent='',4000)};let armed=null;
+const SRC={gap:'Lückensatz',lemma:'Vokabel',lemmasrc:'Vokabel + Quelle',sentence:'Satz, Ziel unterstrichen',def:'Definition',pron:'Aussprache',gapwords:'fehlende Wörter',none:'leer'};
+const DEF={types:[
+{id:'gap',label:'Lückensatz',q:'Den Satz ergänzen',f:'gap',b:'gapwords'},
+{id:'mean',label:'Bedeutung',q:'Was heißt es?',f:'lemma',b:'def'},
+{id:'src',label:'Herkunft',q:'Stell dir die Stelle vor: Was bedeutete es dort?',f:'lemmasrc',b:'sentence'},
+{id:'new',label:'Neuer Satz',q:'Bilde einen neuen Satz',f:'lemma',b:'none'},
+{id:'pron',label:'Aussprache',q:'Wie spricht man dies aus?',f:'lemma',b:'pron'}],
+classes:[
+{id:'n',name:'Substantiv',spec:'?Genus: der · maskulin | die · feminin | das · neutrum > der, die oder das?\n+Genitiv > Wie lautet der Genitiv?\n+Plural > Wie lautet der Plural?'},
+{id:'v',name:'Verb',spec:': stark | schwach | unregelmäßig\n+Präsens er/sie/es > Präsens (er/sie/es)?\n+Präteritum > Präteritum (er/sie/es)?\n+Partizip II > Partizip II (mit haben/sein)?\n?Konjunktiv II > Konjunktiv II (er/sie/es)?\n?Imperativ > Imperativ (du)?'},
+{id:'a',name:'Adjektiv',spec:'+Komparativ > Wie lautet der Komparativ?\n+Superlativ > Wie lautet der Superlativ?'},
+{id:'r',name:'Redewendung',spec:''}]};
+let cfg;
+let db={sentences:[],printed:{}};
+try{db=JSON.parse(localStorage.getItem('kk')||'')||db}catch(e){}
+let localOK=true;
+const sync={rdb:null,ready:false,busy:false,again:false,pending:false,err:null,tried:false,pulledAt:0,last:new Map(),del:new Set(),timer:null,rt:null,dtimer:null,dt0:null,dkey:''};
+function persist(){try{localStorage.setItem('kk',JSON.stringify(db));localOK=true}catch(e){localOK=false}schedule();setStatus()}
+function setStatus(){
+ const el=document.getElementById('stat');if(!el)return;let t,bad=false;
+ if(!localOK&&!sync.rdb){t='⚠ nicht gespeichert';bad=true}
+ else if(sync.err){t='⚠ Datenbank nicht erreichbar, lokal gesichert';bad=true}
+ else if(sync.rdb)t=!sync.ready?'verbinde …':(sync.busy||sync.pending)?'speichert …':'gespeichert';
+ else t=sync.tried?(window.claude&&window.claude.standalone?'lokal gespeichert':'nur auf diesem Gerät'):'…';
+ el.textContent=t;el.className=bad?'bad':'';
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function tryOp(fn){for(let i=0;;i++){try{return await fn()}catch(e){const c=e&&e.code;if(i<3&&(c==='resource_exhausted'||c==='unavailable')){await sleep(c==='resource_exhausted'?2500:700+Math.random()*800);continue}throw e}}}
+const okId=id=>/^[A-Za-z0-9_.~:@+-]{1,200}$/.test(String(id));
+function parts(){
+ const m=new Map();db.sentences.forEach(x=>{if(okId(x.id))m.set('sentences/'+x.id,JSON.stringify(x))});
+ if(db.cfg)m.set('kk/cfg',JSON.stringify(db.cfg));
+ m.set('kk/flags',JSON.stringify({printed:db.printed||{},anki:db.anki||{}}));
+ m.set('kk/state',JSON.stringify({src:db.src||'',sub:db.sub||'',susp:db.susp||null,lastBackup:db.lastBackup||0,rvset:db.rvset||null}));
+ if(db.rv&&Object.keys(db.rv).length)m.set('kk/reviews',JSON.stringify({c:db.rv}));
+ const lg={};(db.rlog||[]).forEach(x=>{const k=new Date(x[0]).toISOString().slice(0,7);(lg[k]=lg[k]||[]).push(x)});
+ Object.entries(lg).forEach(([k,v])=>m.set('kk/log-'+k,JSON.stringify({e:v})));
+ return m}
+function schedule(){sync.pending=true;clearTimeout(sync.timer);sync.timer=setTimeout(flush,1200)}
+function saveSynced(){try{localStorage.setItem('kk-synced',JSON.stringify([...sync.last.keys()].filter(k=>k.startsWith('sentences/')).map(k=>k.slice(10))))}catch(e){}}
+async function flush(){
+ if(!sync.rdb||!sync.ready)return;
+ if(sync.busy){sync.again=true;return}
+ sync.busy=true;sync.again=false;sync.err=null;setStatus();
+ try{
+  const pm=parts();
+  for(const [p,str] of pm){
+   if(sync.last.get(p)===str)continue;
+   if(str.length>250000){sync.err={code:'too_big'};continue}
+   await tryOp(()=>sync.rdb.doc(p).set(JSON.parse(str)));sync.last.set(p,str);
+  }
+  for(const id of [...sync.del]){const p='sentences/'+id;if(!pm.has(p)&&okId(id)){await tryOp(()=>sync.rdb.doc(p).delete());sync.last.delete(p)}sync.del.delete(id)}
+  saveSynced();
+ }catch(e){sync.err=e}
+ sync.busy=false;sync.pending=!!sync.err||sync.again;
+ if(sync.err){clearTimeout(sync.rt);sync.rt=setTimeout(schedule,20000)}else if(sync.again)schedule();
+ setStatus();
+}
+async function pull(first){
+ const r=sync.rdb;
+ const [c,f,st,dr,ss,kc]=await Promise.all([tryOp(()=>r.doc('kk/cfg').get()),tryOp(()=>r.doc('kk/flags').get()),tryOp(()=>r.doc('kk/state').get()),tryOp(()=>r.doc('kk/draft').get()),tryOp(()=>r.collection('sentences').get()),tryOp(()=>r.collection('kk').get())]);
+ const rem=new Map();ss.docs.forEach(d=>{if(d.exists)rem.set(d.id,clone(d.data()))});
+ if(first)db.sentences.forEach((x,i)=>{if(!x.created)x.created=i+1});
+ let known=new Set([...sync.last.keys()].filter(k=>k.startsWith('sentences/')).map(k=>k.slice(10)));
+ try{JSON.parse(localStorage.getItem('kk-synced')||'[]').forEach(i=>known.add(i))}catch(e){}
+ const out=[];let adopted=0;
+ sync.last=new Map([...sync.last].filter(([k])=>!k.startsWith('sentences/')));
+ rem.forEach((d,id)=>{out.push(d);sync.last.set('sentences/'+id,JSON.stringify(d))});
+ db.sentences.forEach(x=>{if(rem.has(x.id))return;if(known.has(x.id))return;out.push(x);adopted++});
+ out.sort((a,b)=>(a.created||0)-(b.created||0));
+ db.sentences=out;
+ let cfgChanged=false;
+ if(c.exists){const d=clone(c.data());if(JSON.stringify(d)!==JSON.stringify(db.cfg||null)){db.cfg=d;cfgChanged=true}sync.last.set('kk/cfg',JSON.stringify(d))}
+ if(f.exists){const d=clone(f.data());db.printed=Object.assign({},d.printed||{},db.printed||{});db.anki=d.anki||{};sync.last.set('kk/flags',JSON.stringify({printed:d.printed||{},anki:d.anki||{}}))}
+ if(st.exists){const d=clone(st.data());if(d.susp)db.susp=d.susp;if(d.rvset&&!db.rvset)db.rvset=d.rvset;if(d.lastBackup)db.lastBackup=Math.max(db.lastBackup||0,d.lastBackup);if(!db.src&&d.src)db.src=d.src;if(!db.sub&&d.sub)db.sub=d.sub;sync.last.set('kk/state',JSON.stringify(d))}
+ db.rv=db.rv||{};db.rlog=db.rlog||[];
+ kc.docs.forEach(d=>{if(!d.exists)return;
+  if(d.id==='reviews'){const x=clone(d.data()),rc=x.c||{};Object.keys(rc).forEach(k=>{const l=db.rv[k];if(!l||(rc[k][2]||0)>(l[2]||0))db.rv[k]=rc[k]});sync.last.set('kk/reviews',JSON.stringify(x))}
+  else if(d.id.startsWith('log-')){const x=clone(d.data());const have=new Set(db.rlog.map(e=>e[0]+'|'+e[1]));(x.e||[]).forEach(e=>{if(!have.has(e[0]+'|'+e[1])){db.rlog.push(e);have.add(e[0]+'|'+e[1])}});sync.last.set('kk/'+d.id,JSON.stringify(x))}
+ });
+ db.rlog.sort((a,b)=>a[0]-b[0]);
+ saveSynced();
+ return{adopted,cfgChanged,draft:dr.exists?clone(dr.data()):null};
+}
+function afterPull(info,first){
+ if(info.cfgChanged||first)initCfg();
+ if(info.cfgChanged)renderPanels();
+ if(!$('src').value.trim()&&!$('sub').value.trim()&&(db.src||db.sub))setSrc(db.src||'',db.sub||'');
+ renderLib();
+ if(!document.querySelector('[data-s=anki]').hidden)renderAinfo();
+ try{localStorage.setItem('kk',JSON.stringify(db))}catch(e){}
+ const rd=info.draft&&info.draft.d,ld=draftObj();
+ if(rd&&rd.cur&&!ld&&rd.t>(+localStorage.getItem('kk-draft-t')||0)){cur=rd.cur;cur.vocab=cur.vocab||[];sel=new Set(rd.sel||[]);$('txt').value=rd.txt||'';$('word').value=rd.word||'';setMode(!!cur.word);msg('Entwurf von einem anderen Gerät geladen.')}
+ else if(ld)pushDraft();
+ if(info.adopted)msg(info.adopted+' Sätze von diesem Gerät in die Datenbank übernommen.');
+}
+async function refresh(force){
+ if(!sync.rdb)return false;
+ if(!force&&Date.now()-sync.pulledAt<20000)return true;
+ try{
+  clearTimeout(sync.timer);if(sync.ready){while(sync.busy)await sleep(100);await flush()}
+  const first=!sync.ready,info=await pull(first);
+  sync.ready=true;sync.err=null;sync.pulledAt=Date.now();afterPull(info,first);flush();setStatus();return true;
+ }catch(e){sync.err=e;setStatus();return false}
+}
+async function bootDb(){
+ let r=null;
+ try{if(window.claude&&window.claude.use)r=await Promise.race([window.claude.use('db'),sleep(10000).then(()=>null)])}catch(e){}
+ sync.tried=true;if(!r){setStatus();return}
+ sync.rdb=r;setStatus();
+ const ok=await refresh(true);
+ if(!ok){clearTimeout(sync.rt);sync.rt=setTimeout(function again(){refresh(true).then(o=>{if(!o)sync.rt=setTimeout(again,30000)})},30000)}
+}
+// drafts: the unfinished entry survives reloads
+function draftObj(){const none=!cur.vocab.length&&!$('txt').value.trim()&&!$('word').value.trim();return none?null:{cur,sel:[...sel],txt:$('txt').value,word:$('word').value,t:Date.now()}}
+function touchDraft(now){
+ const d=draftObj(),key=d?JSON.stringify({...d,t:0}):'';
+ if(key===sync.dkey)return;sync.dkey=key;
+ try{if(d){localStorage.setItem('kk-draft',JSON.stringify(d));localStorage.setItem('kk-draft-t',String(d.t))}else localStorage.removeItem('kk-draft')}catch(e){}
+ clearTimeout(sync.dtimer);sync.dtimer=setTimeout(pushDraft,now===true?0:2500);
+}
+const touchDraftSoon=()=>{clearTimeout(sync.dt0);sync.dt0=setTimeout(touchDraft,250)};
+async function pushDraft(){if(!sync.rdb||!sync.ready)return;const d=draftObj();try{await tryOp(()=>sync.rdb.doc('kk/draft').set(d?{d}:{empty:true,t:Date.now()}))}catch(e){}}
+let cur={id:null,text:'',source:'',vocab:[]},sel=new Set();
+const hue=i=>(i*67+215)%360;
+const chunks=t=>t.trim().split(/\s+/).filter(Boolean).map(c=>{const m=c.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su);return{pre:m[1],w:m[2],post:m[3]}});
+const blanked=(s,v)=>chunks(s.text).map((c,i)=>v.gaps.includes(i)?c.pre+'_____'+c.post:c.pre+c.w+c.post).join(' ');
+const marked=(s,v)=>chunks(s.text).map((c,i)=>v.gaps.includes(i)?esc(c.pre)+'<u>'+esc(c.w)+'</u>'+esc(c.post):esc(c.pre+c.w+c.post)).join(' ');
+const fieldsOf=c=>c.spec.split('\n').map(x=>x.trim()).filter(x=>x!=='').map(x=>{let m='',q='',i;if('+?'.includes(x[0])){m=x[0];x=x.slice(1).trim()}i=x.indexOf('>');if(i>=0){q=x.slice(i+1).trim();x=x.slice(0,i).trim()}i=x.indexOf(':');return i<0?{l:x,o:null,m,q}:{l:x.slice(0,i).trim(),o:x.slice(i+1).split('|').map(y=>y.trim()).filter(Boolean),m,q}});
+const cls=v=>cfg.classes.find(x=>x.id===(v.gram||{}).c);
+const useOn=v=>v.uo===true||(v.uo===undefined&&!!(v.use&&v.use.trim()));
+function gramLines(v){const g=v.gram||{},L=[],c=cls(v);if(c)fieldsOf(c).forEach(f=>{const x=(g.d||{})[f.l];if(x)L.push(f.o?x:(f.l?f.l+': ':'')+x)});if(v.note)L.push(v.note);return L}
+const gramText=v=>gramLines(v).map(x=>esc(x).replace(/\n/g,'<br>')).join('<br>');
+const needG=t=>t.f==='gap'||t.b==='gapwords';
+const needS=t=>needG(t)||t.f==='sentence'||t.b==='sentence';
+function allCards(){
+ const out=[];
+ db.sentences.forEach(s=>s.vocab.forEach(v=>{
+  subCards(v).forEach(({f,x})=>out.push({key:v.id+':f:'+f.l,q:f.q||f.l+'?',front:esc(v.lemma),back:esc(x)}));
+  if(useOn(v)&&v.use&&v.use.trim())out.push({key:v.id+':use',q:'Wie wird das Wort verwendet?',front:esc(v.lemma),back:esc(v.use).replace(/\n/g,'<br>')});
+  if(v.g&&v.whole)out.push({key:v.id+':gram',q:'Was ist die Grammatik für dieses Wort?',front:esc(v.lemma),back:gramText(v)});
+  cfg.types.forEach(T=>{
+  if(!v.types[T.id]||(needS(T)&&!v.gaps.length))return;
+  const ch=chunks(s.text);
+  const S={gap:esc(blanked(s,v)),lemma:esc(v.lemma),lemmasrc:esc(v.lemma)+(s.source?`<div class="mut" style="margin-top:1.5mm;font-size:.8em">${esc([s.source,s.sub].filter(Boolean).join(' · '))}</div>`:''),sentence:marked(s,v)+(s.source?`<div class="mut" style="margin-top:1mm;font-size:.8em">${esc([s.source,s.sub].filter(Boolean).join(' · '))}</div>`:''),def:escb(v.def||''),pron:escb(v.pron||''),gapwords:esc(v.gaps.map(i=>ch[i].w).join(' … ')),none:''};
+  out.push({key:v.id+':'+T.id,q:T.q,front:S[T.f]||'',back:S[T.b]||''});
+ });}));
+ basis().filter(e=>e.def).forEach(e=>out.push({key:'bw:'+e.k,q:'Was heißt es?',front:esc(e.word),back:escb(e.def)+'<div class="mut" style="margin-top:1.5mm;font-size:.85em">→ '+esc(e.from.join(', '))+'</div>'}));
+ return out;
+}
+function initCfg(){
+ cfg=db.cfg||(db.cfg=clone(DEF));
+ const ART={m:'der · maskulin',f:'die · feminin',n:'das · neutrum'},VK={stark:'stark',schwach:'schwach',irr:'unregelmäßig'};
+ db.sentences.forEach(s=>s.vocab.forEach(v=>{const g=v.gram;
+  if(typeof g==='string'){v.note=g;v.gram={}}
+  else if(g&&g.w){if(g.w==='n')v.gram={c:'n',d:{Genus:ART[g.k]||'',Genitiv:g.a||'',Plural:g.b||''}};else if(g.w==='v')v.gram={c:'v',d:{'':VK[g.k]||'','er/sie/es':g.a||'','Prät.':g.b||'','Part. II':g.c||''}};else{v.gram={};v.note=g.a||''}}
+ }));
+ const OLD={n:'Genus: der · maskulin | die · feminin | das · neutrum\nGenitiv\nPlural',v:': stark | schwach | unregelmäßig\ner/sie/es\nPrät.\nPart. II',a:'Komparativ\nSuperlativ'};
+ cfg.classes.forEach(c=>{if(OLD[c.id]!==undefined&&c.spec===OLD[c.id])c.spec=DEF.classes.find(x=>x.id===c.id).spec});
+ cfg.types=cfg.types.filter(t=>t.id!=='gram');
+ cfg.types.forEach(t=>{if(t.id==='src'&&t.q==='Woher kommt es?'&&t.f==='lemma'){t.q='Stell dir die Stelle vor: Was bedeutete es dort?';t.f='lemmasrc'}});
+ db.sentences.forEach(s=>s.vocab.forEach(v=>{if(v.m2)return;v.m2=1;
+  const k=v.gram&&v.gram.c==='v'&&v.gram.d;
+  if(k)[['er/sie/es','Präsens er/sie/es'],['Prät.','Präteritum'],['Part. II','Partizip II']].forEach(([a,b])=>{if(a in k){k[b]=k[a];delete k[a]}});
+  if(v.types.gram){v.g=true;v.whole=true;delete v.types.gram;if(db.printed[v.id+':gram'])subCards(v).forEach(({f})=>db.printed[v.id+':f:'+f.l]=1)}
+ }));
+ persist();renderSet();
+}
+// tabs
+function tab(t){document.querySelectorAll('[data-s]').forEach(e=>e.hidden=e.dataset.s!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$('sheets').classList.toggle('off',t!=='print');scrollTo(0,0);if(t==='pruefen')renderPr();if(t==='lernen')renderRv();if(t==='anki')renderAinfo();if(t==='set')renderBk()}
+$('tabs').onclick=e=>{const t=e.target.dataset.tab;if(t)tab(t)};
+// sentence + chips
+function renderChips(){
+ const ch=chunks($('txt').value),own={};cur.vocab.forEach((v,vi)=>v.gaps.forEach(i=>{if(!(i in own))own[i]=vi}));
+ $('chips').innerHTML=ch.map((c,i)=>`<span class="chip${sel.has(i)?' on':''}${i in own?' used':''}"${i in own?` style="--h:${hue(own[i])}"`:''} tabindex="0" role="button" data-i="${i}">${esc(c.w||c.pre+c.post)}</span>`).join('');
+ $('addv').disabled=cur.word?!$('word').value.trim():!sel.size;
+ $('seltxt').textContent=cur.word?'':sel.size?[...sel].sort((a,b)=>a-b).map(i=>ch[i].w).join(' '):(ch.length?'Tippe die Wörter einer Vokabel an, bei mehreren Lücken alle.':'');
+}
+$('chips').onclick=e=>{const d=e.target.dataset.i;if(d==null)return;const i=+d;sel.has(i)?sel.delete(i):sel.add(i);renderChips()};
+$('chips').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}};
+$('txt').oninput=()=>{
+ if(cur.vocab.length&&chunks($('txt').value).length!==chunks(cur.text).length){cur.vocab.forEach(v=>v.gaps=[]);msg('Wortanzahl geändert: Lücken wurden zurückgesetzt.')}
+ sel=new Set();cur.text=$('txt').value;renderChips();renderPanels();
+};
+$('addv').onclick=()=>{
+ if(cur.word){const w=$('word').value.trim();if(!w)return;cur.vocab.push({id:uid(),lemma:w,gaps:[],types:{},def:'',pron:'',note:'',gram:{},g:false,whole:false,sub:{},m2:1});$('word').value='';renderChips();renderPanels();renderLinks();return}
+ const ch=chunks($('txt').value),gaps=[...sel].sort((a,b)=>a-b);if(!gaps.length)return;
+ cur.text=$('txt').value;
+ cur.vocab.push({id:uid(),lemma:gaps.map(i=>ch[i].w).join(' '),gaps,types:{},def:'',pron:'',note:'',gram:{},g:false,whole:false,sub:{},m2:1});
+ sel=new Set();renderChips();renderPanels();
+};
+// vocab panels
+function bwKey(x){return norm(x).replace(/^(der|die|das)\s+/,'')}
+function bwMap(extra,skipId){
+ const m=new Map(),add=v=>{const b=(v.base||'').trim();if(!v.bw||!b)return;const k=bwKey(b);let e=m.get(k);if(!e){e={k,word:b,def:'',from:[]};m.set(k,e)}if(v.basedef&&v.basedef.trim())e.def=v.basedef.trim();if(v.lemma&&!e.from.includes(v.lemma))e.from.push(v.lemma)};
+ db.sentences.forEach(x=>{if(x.id!==skipId)x.vocab.forEach(add)});(extra||[]).forEach(add);return m}
+const basis=()=>[...bwMap().values()];
+function bwHint(v){const b=(v.base||'').trim();if(!b)return'';const e=bwMap(cur.vocab.filter(x=>x!==v),cur.id).get(bwKey(b));
+ return e?'Gibt es schon (→ '+e.from.join(', ')+'): eine gemeinsame Karte'+(e.def?', Definition vorhanden, Feld darf leer bleiben.':'.'):''}
+function bwBox(v){
+ return `<div class="cb"><b>Basiswort</b><textarea rows="1" class="ml" data-f="base" placeholder="Basiswort, z. B. die Nostalgie">${esc(v.base||'')}</textarea><div class="mut bwh">${esc(bwHint(v))}</div><textarea data-f="basedef" placeholder="Definition des Basiswortes" style="min-height:76px">${esc(v.basedef||'')}</textarea><div class="mut">Eigene Karte „Was heißt es?“ für das Basiswort, mit Hinweis → ${esc(v.lemma)}. Die Bedeutungskarte des Wortes selbst ist davon unabhängig.</div></div>`;
+}
+const ownerOf=(v,k)=>cfg.types.find(t=>v.types[t.id]&&(t.f===k||t.b===k));
+function subCards(v){const c=cls(v),g=v.gram||{},L=[];
+ if(c&&v.g)fieldsOf(c).forEach(f=>{if(!f.m)return;const x=(g.d||{})[f.l];if(x&&(f.m==='+'||(v.sub||{})[f.l]))L.push({f,x})});return L}
+function scText(v){const n=subCards(v).map(x=>x.f.l);if(v.whole)n.push('Gesamt');return n.length?'Karten: '+n.join(' · '):'Noch keine Teilkarten'}
+function gramForm(v,vi){
+ const g=v.gram||(v.gram={}),c=cls(v),sb=v.sub||(v.sub={});
+ const tg=f=>f.m==='?'?`<button class="tgb${sb[f.l]?' on':''}" aria-pressed="${!!sb[f.l]}" data-sub="${esc(f.l)}">+ Karte</button>`:'';
+ let h='<div class="row">'+cfg.classes.map(k=>`<label class="seg"><input type="radio" name="wc${vi}" data-wc value="${esc(k.id)}"${k.id===g.c?' checked':''}><span>${esc(k.name)}</span></label>`).join('')+'</div>';
+ if(c)h+=fieldsOf(c).map((f,i)=>f.o?`<div class="row">${f.l?`<span class="mut">${esc(f.l)}</span>`:''}${f.o.map(o=>`<label class="seg"><input type="radio" name="gc${vi}_${i}" data-gc="${i}" value="${esc(o)}"${(g.d||{})[f.l]===o?' checked':''}><span>${esc(o)}</span></label>`).join('')}${tg(f)}</div>`:`<div class="row"><textarea rows="1" class="ml" data-gi="${i}" placeholder="${esc(f.l)}" style="flex:1;min-width:0;margin:0">${esc((g.d||{})[f.l]||'')}</textarea>${tg(f)}</div>`).join('');
+ return h+`<textarea data-f="note" rows="2" style="min-height:56px" placeholder="Notiz, z. B. meist im Plural (mehrere Zeilen möglich)">${esc(v.note||'')}</textarea><div class="row"><button class="tgb${v.whole?' on':''}" aria-pressed="${!!v.whole}" data-whole="1">Gesamtkarte</button><span class="mut sc">${esc(scText(v))}</span></div>`;
+}
+function box(v,vi,t){
+ const own=k=>ownerOf(v,k)===t;let h='';
+ if(needG(t))h+=v.gaps.length?`<div class="mut" style="margin-bottom:6px">${esc(blanked(cur,v))}</div>`:'<div class="mut warn">Keine Lücken markiert, diese Karte wird übersprungen.</div>';
+ if(own('def'))h+=`<textarea rows="1" class="ml" data-f="def" placeholder="Kurze Definition">${esc(v.def||'')}</textarea>`;
+ if(own('pron'))h+=`<textarea rows="1" class="ml" data-f="pron" placeholder="Aussprache / Betonung">${esc(v.pron||'')}</textarea>`;
+ return `<div class="cb"><b>${esc(t.label)}</b>${h}</div>`;
+}
+function renderPanels(){
+ const tys=cfg.types.filter(t=>!(cur.word&&needS(t)));
+ $('panels').innerHTML=cur.vocab.map((v,vi)=>`<div class="pn" data-v="${vi}" style="--h:${hue(vi)}"><div class="ph"><textarea rows="1" class="ml" data-f="lemma" aria-label="Vokabel">${esc(v.lemma)}</textarea><button data-rm="1" aria-label="Vokabel entfernen">×</button></div><div class="row">${tys.map(t=>`<button class="tgb${v.types[t.id]?' on':''}" aria-pressed="${!!v.types[t.id]}" data-tg="${esc(t.id)}">${esc(t.label)}</button>`).join('')}<button class="tgb${v.g?' on':''}" aria-pressed="${!!v.g}" data-tg="_g">Grammatik</button><button class="tgb${useOn(v)?' on':''}" aria-pressed="${useOn(v)}" data-tg="_u">Verwendung</button><button class="tgb${v.bw?' on':''}" aria-pressed="${!!v.bw}" data-tg="_b">Basiswort</button></div>${tys.filter(t=>v.types[t.id]).map(t=>box(v,vi,t)).join('')}${useOn(v)?`<div class="cb"><b>Verwendung</b><textarea rows="2" class="ml" data-f="use" placeholder="Wie wird das Wort verwendet? (typische Wendungen, Register, mehrere Zeilen möglich)">${esc(v.use||'')}</textarea></div>`:''}${v.g?`<div class="cb"><b>Grammatik</b>${gramForm(v,vi)}</div>`:''}${v.bw?bwBox(v):''}</div>`).join('');
+}
+const vOf=t=>cur.vocab[+t.closest('.pn').dataset.v];
+$('panels').oninput=e=>{const t=e.target;if(t.type==='radio')return;const v=vOf(t);
+ if(t.dataset.f){v[t.dataset.f]=t.dataset.f==='lemma'?t.value.replace(/\s*\n\s*/g,' '):t.value;if(t.dataset.f==='base'){const h=t.closest('.cb').querySelector('.bwh');if(h)h.textContent=bwHint(v)}}
+ else if(t.dataset.gi!=null){v.gram.d=v.gram.d||{};v.gram.d[fieldsOf(cls(v))[+t.dataset.gi].l]=t.value;const sc=t.closest('.pn').querySelector('.sc');if(sc)sc.textContent=scText(v)}
+};
+$('panels').onchange=e=>{const t=e.target;if(t.type!=='radio')return;const v=vOf(t);
+ if(t.hasAttribute('data-wc')){v.gram={c:t.value,d:{}};renderPanels()}
+ else if(t.dataset.gc!=null){v.gram.d=v.gram.d||{};v.gram.d[fieldsOf(cls(v))[+t.dataset.gc].l]=t.value}
+};
+$('panels').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=vOf(b);
+ if(b.dataset.tg==='_g'){v.g=!v.g;renderPanels()}
+ else if(b.dataset.tg==='_u'){v.uo=!useOn(v);renderPanels()}
+ else if(b.dataset.tg==='_b'){v.bw=!v.bw;renderPanels()}
+ else if(b.dataset.sub!=null){v.sub=v.sub||{};v.sub[b.dataset.sub]=!v.sub[b.dataset.sub];renderPanels()}
+ else if(b.dataset.whole){v.whole=!v.whole;renderPanels()}
+ else if(b.dataset.tg){v.types[b.dataset.tg]=!v.types[b.dataset.tg];renderPanels()}
+ else if(b.dataset.rm){cur.vocab.splice(+b.closest('.pn').dataset.v,1);renderChips();renderPanels()}
+};
+// save
+function fresh(){const w=!!cur.word;cur={id:null,text:'',source:'',vocab:[],word:w};sel=new Set();$('txt').value='';$('word').value='';renderChips();renderPanels();renderLinks();touchDraft()}
+function setMode(w){cur.word=!!w;$('m-s').hidden=!!w;$('m-w').hidden=!w;document.querySelector('input[name=mode][value='+(w?'w':'s')+']').checked=true;$('save').textContent=w?'Speichern & nächstes Wort':'Speichern & nächster Satz';renderChips();renderPanels();renderLinks()}
+function renderLinks(){
+ const w=$('word').value.trim().replace(/^(der|die|das)\s+/i,'');
+ $('wlinks').innerHTML=w?[['DWDS','https://www.dwds.de/wb/'],['Duden','https://www.duden.de/suchen/dudenonline/'],['Wiktionary','https://de.wiktionary.org/wiki/']].map(([n,u])=>`<a href="${u}${encodeURIComponent(w)}" target="_blank" rel="noopener">${n}</a>`).join(' · ')+' &nbsp;(öffnet das Wörterbuch; Definition, Grammatik und Beispielsätze trägst du selbst ein)':'Wort eingeben und im Wörterbuch nachschlagen.';
+}
+$('word').oninput=()=>{renderChips();renderLinks()};
+$('word').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('addv').click()}});
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{const w=r.value==='w';if(cur.vocab.length||$('txt').value.trim()){msg('Erst speichern oder verwerfen.');document.querySelector('input[name=mode][value='+(cur.word?'w':'s')+']').checked=true;return}setMode(w)});
+$('new').onclick=fresh;
+$('save').onclick=()=>{
+ cur.text=cur.word?'':$('txt').value.trim();commitSrc();cur.source=$('src').value.trim();cur.sub=$('sub').value.trim();
+ if((!cur.text&&!cur.word)||!cur.vocab.length){msg(cur.word?'Mindestens ein Wort nötig.':'Satz und mindestens eine Vokabel nötig.');return}
+ if(cur.vocab.some(v=>!v.lemma.trim())){msg('Eine Vokabel hat keinen Namen.');return}
+ if(!cur.id)cur.id=uid();if(!cur.created)cur.created=Date.now();db.anki=db.anki||{};cur.vocab.forEach(v=>{delete db.anki[v.id];if(v.bw&&v.base)delete db.anki['bw:'+bwKey(v.base)]});
+ const i=db.sentences.findIndex(s=>s.id===cur.id),copy=clone(cur);
+ i<0?db.sentences.push(copy):db.sentences[i]=copy;persist();renderLib();msg('Gespeichert.');fresh();
+};
+// library + table
+function renderLib(){
+
+ $('lib').innerHTML=db.sentences.length?db.sentences.map(s=>`<div class="lib"><div>${s.word?'<b>Einzelwort</b>':esc(s.text.slice(0,90))+(s.text.length>90?'…':'')}<div class="mut">${esc([s.source,s.sub].filter(Boolean).join(' · '))}${s.source?' — ':''}${s.vocab.map(v=>esc(v.lemma)).join(' · ')}</div></div><div class="bar">${s.word?`<button data-ex="${s.id}">Beispielsatz</button>`:''}<button data-l="${s.id}">Laden</button><button data-d="${s.id}">Löschen</button></div></div>`).join(''):'<div class="mut">Noch nichts gespeichert.</div>';
+}
+$('lib').onclick=e=>{
+ const l=e.target.dataset.l,d=e.target.dataset.d,ex=e.target.dataset.ex;
+ if(ex){const r=db.sentences.find(x=>x.id===ex),w=(r.vocab[0]||{lemma:''}).lemma.replace(/^(der|die|das)\s+/i,'');cur={id:null,text:'',source:'',vocab:[],word:false};setMode(false);$('txt').value='';setSrc('DWDS',w);tab('erfassen');$('txt').focus();msg('Beispielsatz einfügen, das Wort antippen, dann Lückensatz und Herkunft wählen.');return}
+ if(l){cur=clone(db.sentences.find(s=>s.id===l));sel=new Set();$('txt').value=cur.text;setSrc(cur.source||'',cur.sub||'');setMode(!!cur.word);tab('erfassen')}
+ if(d){if(armed!==d){armed=d;msg('Zum Löschen nochmal auf „Löschen“ tippen.');return}armed=null;sync.del.add(d);db.sentences=db.sentences.filter(s=>s.id!==d);persist();renderLib();msg('Gelöscht.')}
+};
+const opt=v=>Object.entries(SRC).map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('');
+function renderSet(){
+ $('set-t').innerHTML=cfg.types.map((t,i)=>`<div class="item"><textarea rows="1" class="ml" data-i="${i}" data-k="label" placeholder="Name">${esc(t.label)}</textarea><textarea rows="1" class="ml" data-i="${i}" data-k="q" placeholder="Frage auf der Vorderseite">${esc(t.q)}</textarea><span class="mut">Vorne</span><select data-i="${i}" data-k="f">${opt(t.f)}</select><span class="mut">Hinten</span><select data-i="${i}" data-k="b">${opt(t.b)}</select><button data-x="${i}">Entfernen</button></div>`).join('');
+ $('set-c').innerHTML=cfg.classes.map((c,i)=>`<div class="item" style="flex-direction:column"><textarea rows="1" class="ml" data-c="${i}" data-k="name" placeholder="Name">${esc(c.name)}</textarea><textarea data-c="${i}" data-k="spec" style="min-height:60px;font:13px monospace">${esc(c.spec)}</textarea><button data-cx="${i}">Entfernen</button></div>`).join('');
+}
+const saveCfg=()=>{db.cfg=cfg;persist();renderPanels()};
+$('set-t').oninput=e=>{const d=e.target.dataset;if(d.i==null)return;cfg.types[+d.i][d.k]=e.target.value;saveCfg()};
+$('set-t').onclick=e=>{const x=e.target.dataset.x;if(x==null)return;cfg.types.splice(+x,1);saveCfg();renderSet()};
+$('add-t').onclick=()=>{cfg.types.push({id:uid(),label:'Neu',q:'Frage',f:'lemma',b:'def'});saveCfg();renderSet()};
+$('set-c').oninput=e=>{const d=e.target.dataset;if(d.c==null)return;cfg.classes[+d.c][d.k]=e.target.value;saveCfg()};
+$('set-c').onclick=e=>{const x=e.target.dataset.cx;if(x==null)return;cfg.classes.splice(+x,1);saveCfg();renderSet()};
+$('add-c').onclick=()=>{cfg.classes.push({id:uid(),name:'Neue Wortart',spec:''});saveCfg();renderSet()};
+const gridHTML='<div class="grid">'+'<i></i>'.repeat(21)+'</div>';
+const cardHTML=(c,back)=>c?(back?`<div class="card back"><div class="box" data-fit>${c.back}${gridHTML}</div></div>`:`<div class="card"><div class="q">${esc(c.q)}</div><div class="box" data-fit>${c.front}</div></div>`):'<div class="card empty"></div>';
+let shown=[];
+function build(){
+ let cards=allCards();if($('unp').checked)cards=cards.filter(c=>!db.printed[c.key]);
+ shown=cards;
+ const n=COLS*ROWS,pages=Math.ceil(cards.length/n),h=[];
+ for(let p=0;p<pages;p++){
+  const sl=Array.from({length:n},(_,i)=>cards[p*n+i]);
+  h.push(`<div class="sheet">${sl.map(c=>cardHTML(c,false)).join('')}</div>`);
+  const mir=[];for(let r=0;r<ROWS;r++)for(let c=COLS-1;c>=0;c--)mir.push(sl[r*COLS+c]);
+  h.push(`<div class="sheet">${mir.map(c=>cardHTML(c,true)).join('')}</div>`);
+ }
+ $('sheets').innerHTML=h.join('');
+ $('pinfo').textContent=cards.length?`${cards.length} Karten auf ${pages*2} Seiten. Beidseitig, Wenden an der langen Kante, Skalierung 100 %.`:'Keine Karten zu drucken.';
+ fit();
+}
+function fit(){
+ document.querySelectorAll('[data-fit]').forEach(b=>{
+  let fs=b.textContent.length<24?11:9.5;b.style.fontSize=fs+'pt';
+  while((b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1)&&fs>3.5){fs-=.25;b.style.fontSize=fs+'pt'}
+ });
+}
+$('prev').onclick=()=>{build();$('sheets').scrollIntoView()};
+$('print').onclick=()=>{build();setTimeout(()=>print(),50)};
+addEventListener('beforeprint',fit);
+$('mark').onclick=()=>{shown.forEach(c=>db.printed[c.key]=1);persist();build()};
+$('exp').onclick=()=>{$('bk').value=JSON.stringify(db);$('bk').select();db.lastBackup=Date.now();persist();renderBk();msg('Backup steht im Feld: kopieren und z. B. in Notizen ablegen.')};
+$('imp').onclick=()=>{
+ let d;try{d=JSON.parse($('bk').value);if(!d.sentences)throw 0}catch(x){msg('Kein gültiges Backup im Feld.');return}
+ if(armed!=='imp'){armed='imp';msg('Import ersetzt alle Daten ('+d.sentences.length+' Sätze im Backup, '+db.sentences.length+' aktuell). Zum Bestätigen nochmal „Import“ tippen.');setTimeout(()=>{if(armed==='imp')armed=null},8000);return}
+ armed=null;const keep=new Set(d.sentences.map(x=>x.id));db.sentences.forEach(x=>{if(!keep.has(x.id))sync.del.add(x.id)});
+ db=d;db.printed=db.printed||{};db.sentences.forEach((x,i)=>{if(!x.created)x.created=i+1});persist();initCfg();renderLib();setSrc(db.src||'',db.sub||'');fresh();msg('Importiert.');
+};
+$('expf').onclick=async()=>{
+ const text=JSON.stringify(db),name='karteikarten-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ try{const dl=window.claude?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:text});db.lastBackup=Date.now();persist();renderBk();msg('Backup-Datei gespeichert.');return}}catch(e){if(e&&e.code==='declined'){msg('Speichern abgebrochen.');return}}
+ $('bk').value=text;$('bk').select();msg('Direktes Speichern nicht möglich: Text kopieren und als .json speichern.');
+};
+$('bkfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{$('bk').value=await f.text();msg('Datei geladen. Zum Übernehmen „Import (aus Feld)“ tippen.')}catch(x){msg('Datei konnte nicht gelesen werden.')}e.target.value=''};
+(function(){const c=window.claude;if(!c||!c.standalone)return;$('apibox').hidden=false;
+ $('apimodel').innerHTML=Object.entries(c.models).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('apimodel').value=localStorage.getItem('kk-model')||'claude-sonnet-5-5';
+ const st=()=>{$('apistat').textContent=localStorage.getItem('kk-apikey')?'Schlüssel gespeichert.':'Noch kein Schlüssel gespeichert.'};st();
+ $('apisave').onclick=async()=>{const k=$('apikey').value.trim();if(k)localStorage.setItem('kk-apikey',k);localStorage.setItem('kk-model',$('apimodel').value);$('apikey').value='';st();await initSmp();
+  const f=await c.use('sample');if(!f){msg('Bitte zuerst einen Schlüssel eingeben.');return}
+  $('apistat').textContent='Teste …';try{await f('Antworte nur mit: ok');$('apistat').textContent='Verbindung funktioniert.'}catch(e){$('apistat').textContent=checkErr(e)}};
+ $('apiclear').onclick=async()=>{localStorage.removeItem('kk-apikey');$('apikey').value='';st();await initSmp()};
+})();
+function renderBk(){const t=db.lastBackup?new Date(db.lastBackup).toLocaleDateString('de-DE'):'noch nie';$('bkinfo').textContent='Letzte Sicherung (Export): '+t+'. Datenbank: '+$('stat').textContent+'.'}
+$('syncnow').onclick=async()=>{if(!sync.rdb){msg('Keine Datenbank verfügbar: Daten liegen nur auf diesem Gerät.');return}const ok=await refresh(true);renderBk();msg(ok?'Abgeglichen.':'Abgleich fehlgeschlagen, Daten sind lokal gesichert.')};
+const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function recent(pick,filter){const seen=new Set(),out=[];for(let i=db.sentences.length-1;i>=0;i--){const s=db.sentences[i];if(filter&&!filter(s))continue;const t=(pick(s)||'').trim();if(t&&!seen.has(norm(t))){seen.add(norm(t));out.push(t)}}return out}
+const srcOpts=()=>recent(s=>s.source);
+const subOpts=()=>{const k=norm($('src').value);return recent(s=>s.sub,s=>norm(s.source||'')===k)};
+function combo(inp,dd,opts,done){
+ let items=[],idx=-1;
+ const close=()=>{dd.hidden=true;idx=-1};
+ const draw=()=>{
+  const q=norm(inp.value),all=opts();
+  items=(q?all.filter(x=>norm(x).includes(q)):all.slice(0,5)).slice(0,50).map(t=>({t}));
+  if(q&&!all.some(x=>norm(x)===q))items.push({t:inp.value.trim(),n:1});
+  dd.innerHTML=items.map((it,i)=>`<div data-i="${i}"${it.n?' class="new"':''}>${it.n?'Neu: ':''}${esc(it.t)}</div>`).join('');
+  dd.hidden=!items.length;idx=-1;
+ };
+ const pick=i=>{if(!items[i])return;inp.value=items[i].t;close();done()};
+ inp.addEventListener('focus',draw);inp.addEventListener('input',draw);
+ inp.addEventListener('blur',()=>setTimeout(close,200));
+ dd.addEventListener('mousedown',e=>e.preventDefault());
+ dd.addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(d)pick(+d.dataset.i)});
+ inp.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'&&dd.hidden){draw();return}
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&items.length){e.preventDefault();idx=(idx+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;[...dd.children].forEach((c,i)=>c.classList.toggle('on',i===idx))}
+  else if(e.key==='Enter'){if(idx>=0){e.preventDefault();pick(idx)}else close()}
+  else if(e.key==='Escape')close();
+ });
+}
+let lastKey='';
+function adopt(inp,list){const q=norm(inp.value);if(!q)return;const m=list().find(x=>norm(x)===q);if(m)inp.value=m}
+function commitSrc(){adopt($('src'),srcOpts);const k=norm($('src').value);if(k!==lastKey){$('sub').value='';lastKey=k}adopt($('sub'),subOpts);db.src=$('src').value;db.sub=$('sub').value;persist()}
+function setSrc(a,b){$('src').value=a;$('sub').value=b;lastKey=norm(a);db.src=a;db.sub=b;persist()}
+combo($('src'),$('dd-src'),srcOpts,commitSrc);combo($('sub'),$('dd-sub'),subOpts,commitSrc);
+['src','sub'].forEach(i=>{$(i).addEventListener('change',commitSrc);$(i).addEventListener('input',()=>{db.src=$('src').value;db.sub=$('sub').value;persist()})});
+setSrc(db.src||'',db.sub||'');
+// Anki export
+const AF=['ID','Vokabel','Lückensatz','Lücke','Satz','Quelle','Definition','KarteBedeutung','Aussprache','Genus','Genitiv','Plural','Präsens','Präteritum','PartizipII','KonjunktivII','Imperativ','Komparativ','Superlativ','KarteNeuerSatz','Info','KarteGrammatik','Verwendung'];
+const GMAP={'Genus':'Genus','Genitiv':'Genitiv','Plural':'Plural','Präsens er/sie/es':'Präsens','Präteritum':'Präteritum','Partizip II':'PartizipII','Konjunktiv II':'KonjunktivII','Imperativ':'Imperativ','Komparativ':'Komparativ','Superlativ':'Superlativ'};
+const GATE=['Lückensatz','Satz','KarteBedeutung','KarteNeuerSatz','KarteGrammatik','Verwendung','Aussprache',...Object.values(GMAP)];
+const tagOf=x=>x.trim().replace(/[\s"]+/g,'_');
+function ankiRows(onlyNew){
+ const out=[];
+ db.sentences.forEach(s=>s.vocab.forEach(v=>{
+  if(onlyNew&&(db.anki||{})[v.id])return;
+  const src=[s.source,s.sub].filter(Boolean),f={ID:v.id,Vokabel:esc(v.lemma),Definition:esc(v.def||''),Quelle:esc(src.join(' · '))};
+  if(v.types.gap&&v.gaps.length){const ch=chunks(s.text);f['Lückensatz']=esc(blanked(s,v));f['Lücke']=esc(v.gaps.map(i=>ch[i].w).join(' … '))}
+  if(v.types.src&&v.gaps.length)f.Satz=marked(s,v);
+  if(v.types.mean)f.KarteBedeutung='1';
+  if(v.types.new)f.KarteNeuerSatz='1';
+  if(v.types.pron&&v.pron)f.Aussprache=esc(v.pron);
+  subCards(v).forEach(({f:fd,x})=>{const k=GMAP[fd.l];if(k)f[k]=esc(x)});
+  f.Info=gramLines(v).map(x=>esc(x).replace(/\n/g,'<br>')).join('<br>');
+  if(v.g&&v.whole&&f.Info)f.KarteGrammatik='1';
+  if(useOn(v)&&v.use&&v.use.trim())f.Verwendung=esc(v.use.trim()).replace(/\n/g,'<br>');
+  if(!GATE.some(k=>f[k]))return;
+  const tags=[],c=cls(v);
+  if(src.length)tags.push('Quelle::'+src.map(tagOf).join('::'));
+  if(v.g&&c)tags.push('Wortart::'+tagOf(c.name));
+  out.push({v,cells:[...AF.map(k=>f[k]||''),tags.join(' ')]});
+ }));
+ return out;
+}
+function csvOf(nt,tc,rows){
+ const q=x=>'"'+String(x).replace(/\t+/g,' ').replace(/\r?\n/g,'<br>').replace(/"/g,'""')+'"';
+ return ['#separator:tab','#html:true','#notetype:'+nt,'#deck:Deutsch','#tags column:'+tc].join('\n')+'\n'+rows.map(r=>r.cells.map(q).join('\t')).join('\n')+'\n';
+}
+const ankiCSV=rows=>csvOf('Karteikarte DE',AF.length+1,rows);
+const bwRows=onlyNew=>basis().filter(e=>e.def&&!(onlyNew&&(db.anki||{})['bw:'+e.k])).map(e=>({e,cells:['bw:'+e.k,esc(e.word),esc(e.def),esc(e.from.join(', ')),'Basiswort']}));
+const SUSP=[['gap','Lückensatz'],['src','Herkunft'],['mean','Bedeutung'],['new','Neuer Satz'],['pron','Aussprache']];
+const suspState=()=>db.susp||(db.susp={t:['gap','src'],d:21});
+function suspQ(){const st=suspState(),n=SUSP.filter(x=>st.t.includes(x[0])).map(x=>x[1].includes(' ')?'"card:'+x[1]+'"':'card:'+x[1]);
+ if(!n.length)return'';return 'deck:Deutsch '+(n.length>1?'('+n.join(' OR ')+')':n[0])+' prop:ivl>='+(st.d||21)+' -is:suspended'}
+function renderSusp(){const st=suspState();
+ $('susp-t').innerHTML=SUSP.map(([id,l])=>`<label class="seg"><input type="checkbox" data-su="${id}"${st.t.includes(id)?' checked':''}><span>${l}</span></label>`).join('');
+ $('susp-d').value=st.d;$('susp-q').value=suspQ()||'Mindestens einen Kartentyp wählen.'}
+$('susp-t').onchange=e=>{const id=e.target.dataset.su;if(!id)return;const st=suspState();st.t=e.target.checked?[...st.t,id]:st.t.filter(x=>x!==id);persist();$('susp-q').value=suspQ()||'Mindestens einen Kartentyp wählen.'};
+$('susp-d').oninput=()=>{const st=suspState();st.d=Math.max(1,parseInt($('susp-d').value)||21);persist();$('susp-q').value=suspQ()||'Mindestens einen Kartentyp wählen.'};
+$('susp-c').onclick=async()=>{const q=suspQ();if(!q)return;try{await navigator.clipboard.writeText(q);msg('Suche kopiert.')}catch(e){$('susp-q').select();msg('Text markiert: bitte kopieren.')}};
+function renderAinfo(){
+ $('ainfo').textContent=ankiRows(true).length+' neue oder geänderte Einträge, '+ankiRows(false).length+' insgesamt.';
+ const n=bwRows(false).length;$('bwbox').hidden=!n;$('binfo').textContent=bwRows(true).length+' neue oder geänderte Basiswörter, '+n+' insgesamt.';
+ renderSusp();
+}
+async function saveCSV(name,text){
+ try{const dl=window.claude?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:text});return true}}catch(e){if(e&&e.code==='declined'){msg('Speichern abgebrochen.');return null}}
+ $('aout').hidden=false;$('aout').value=text;$('aout').select();msg('Direktes Speichern nicht möglich: Text kopieren und als .csv speichern.');return false;
+}
+$('aexp').onclick=async()=>{
+ const rows=ankiRows($('anew').checked);if(!rows.length){msg('Nichts zu exportieren.');return}
+ const r=await saveCSV('karteikarten-anki.csv',ankiCSV(rows));
+ if(r){db.anki=db.anki||{};rows.forEach(x=>db.anki[x.v.id]=1);persist();msg(rows.length+' Einträge gespeichert.')}
+ renderAinfo();
+};
+$('bexp').onclick=async()=>{
+ const rows=bwRows($('anew').checked);if(!rows.length){msg('Keine Basiswörter zu exportieren.');return}
+ const r=await saveCSV('basiswoerter-anki.csv',csvOf('Basiswort DE',5,rows));
+ if(r){db.anki=db.anki||{};rows.forEach(x=>db.anki['bw:'+x.e.k]=1);persist();msg(rows.length+' Basiswörter gespeichert.')}
+ renderAinfo();
+};
+const nc=el=>{el.setAttribute('autocapitalize','off');el.setAttribute('autocorrect','off')};
+const fixAll=()=>document.querySelectorAll('input[type=text],textarea').forEach(nc);
+new MutationObserver(fixAll).observe(document.body,{childList:true,subtree:true});
+fixAll();initCfg();tab('erfassen');
+let _restored=false;
+try{const d=JSON.parse(localStorage.getItem('kk-draft')||'null');if(d&&d.cur&&((d.cur.vocab||[]).length+(d.txt||'').trim().length+(d.word||'').trim().length)>0){cur=d.cur;cur.vocab=cur.vocab||[];sel=new Set(d.sel||[]);$('txt').value=d.txt||'';$('word').value=d.word||'';_restored=true}}catch(e){}
+setMode(!!cur.word);renderLib();if(_restored)msg('Entwurf wiederhergestellt.');
+document.addEventListener('input',touchDraftSoon,true);document.addEventListener('change',touchDraftSoon,true);document.addEventListener('click',touchDraftSoon,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){touchDraft(true);flush()}else refresh()});
+addEventListener('pagehide',()=>touchDraft(true));
+
+let smp=null;
+const pr={id:null,shown:null,whole:false,sug:''};
+async function initSmp(){try{smp=window.claude?await window.claude.use('sample'):null}catch(e){smp=null}renderPr()}
+initSmp();
+function findV(id){for(const s of db.sentences)for(const v of s.vocab)if(v.id===id)return{s,v};return null}
+function renderPr(){
+ const q=$('pq').value.trim().toLowerCase(),hits=[];
+ db.sentences.forEach(s=>s.vocab.forEach(v=>{if(!q||(v.lemma||'').toLowerCase().includes(q)||(v.def||'').toLowerCase().includes(q))hits.push(v)}));
+ $('plist').innerHTML=hits.length?hits.slice(0,40).map(v=>`<button class="tgb${v.id===pr.id?' on':''}" data-pv="${esc(v.id)}">${esc(v.lemma)}</button>`).join('')+(hits.length>40?'<span class="mut">… '+(hits.length-40)+' weitere, Suche eingrenzen</span>':''):'<span class="mut">Nichts gefunden.</span>';
+ const f=pr.id&&findV(pr.id);$('pdet').hidden=!f;
+ if(f){const{s,v}=f;
+  $('ptitle').textContent=v.lemma;$('pctx').textContent=s.text||'';
+  if(pr.shown!==pr.id){pr.shown=pr.id;$('pdef').value=v.def||'';$('puse').value=v.use||'';$('pnote').value=v.note||'';$('ps').value='';$('pfb').textContent='';$('psug').hidden=true;pr.sug='';pr.whole=!!(v.g&&v.whole)}
+  $('pwhole').classList.toggle('on',pr.whole);$('pwhole').setAttribute('aria-pressed',pr.whole);
+  $('pchk').hidden=!smp;$('pnosmp').hidden=!!smp;
+ }
+}
+$('pq').oninput=renderPr;
+$('plist').onclick=e=>{const id=e.target.dataset.pv;if(!id)return;if(pr.id!==id)fuP.reset();pr.id=id;renderPr()};
+$('pwhole').onclick=()=>{pr.whole=!pr.whole;renderPr()};
+$('psuga').onclick=()=>{if(pr.sug)$('puse').value=[$('puse').value.trim(),pr.sug].filter(Boolean).join('\n');$('psug').hidden=true};
+async function askCheck(v,s,sent){
+ const prompt=`Du bist ein geduldiger Deutschlehrer für einen fortgeschrittenen Lerner (Niveau B2/C1), der Übungssätze mit neuem Wortschatz schreibt.
+Zielwort: ${v.lemma}
+Definition des Lerners: ${v.def||'(keine)'}
+Bisherige Verwendungsnotiz: ${v.use||'(keine)'}
+Bisherige Grammatik-Notiz: ${v.note||'(keine)'}
+Originalsatz, aus dem das Wort stammt: ${s.text||'(keiner)'}
+Übungssatz des Lerners: ${sent}
+
+Kommentiere AUSSCHLIESSLICH das Zielwort. Alle anderen Wörter, Fehler und Stilfragen im Satz ignorierst du vollständig, auch Zeichensetzung, Rechtschreibung und sonstige Grammatik, es sei denn, sie machen die Verwendung des Zielworts unverständlich. Jeder Stichpunkt muss sich auf das Zielwort beziehen.
+Prüfe, ob das Zielwort im Übungssatz richtig verwendet wird:
+1. Syntaktisch: Rektion und Präpositionen, Kasus, Wortstellung, trennbare Verben, Hilfsverb im Perfekt, Konstruktionen mit Modalverben, passende Subjekte und Objekte.
+2. Semantisch: Passt die Bedeutung zum Kontext? Stimmen Konnotation, Register und typische Kollokationen? Ist die Definition des Lerners ungenau?
+Der erste Stichpunkt sagt klar, ob das Zielwort richtig, teilweise richtig oder falsch verwendet ist. Danach nur die 1 bis 3 wichtigsten Punkte zum Zielwort.
+Ist das Zielwort nicht ganz richtig verwendet, endet die Antwort mit einem Stichpunkt, der mit "Richtig: " beginnt und einen korrekten Beispielsatz mit dem Zielwort enthält. Nimm dafür am liebsten den Satz des Lerners und korrigiere nur die Verwendung des Zielworts; geht das nicht sinnvoll, schreibe einen neuen kurzen Satz. Ist die Verwendung richtig, gibt es diesen Stichpunkt nicht.
+Nicht überstreng sein. Sag kurz, wenn du dir unsicher bist.
+Antworte ausschließlich mit JSON ohne weiteren Text, in diesem Format:
+{"feedback":"2 bis 5 kurze Stichpunkte auf Deutsch (der erste Stichpunkt gibt das Urteil zum Zielwort, bei falscher Verwendung beginnt der letzte mit \"Richtig: \" und enthält einen korrekten Beispielsatz), jeweils eine Zeile mit höchstens 20 Wörtern (der Beispielsatz bei "Richtig: " zählt nicht mit), jeder Stichpunkt beginnt mit \"- \" und steht in einer eigenen Zeile, das Wichtigste zuerst, keine Einleitung, keine Überschriften","notiz":"optional: eine sehr kurze Notiz (höchstens etwa 15 Wörter) zur Verwendung des Wortes für die Lernkarte, sonst leerer String"}`;
+ const r=await smp(prompt,{cache:false});const t=(r&&r.text)||'';const m=t.match(/\{[\s\S]*\}/);let o=null;try{o=JSON.parse(m?m[0]:t)}catch(e){}
+ return{fb:o&&o.feedback?String(o.feedback):t,sug:o&&o.notiz?String(o.notiz).trim():''};
+}
+const checkErr=e=>e&&e.code==='bad_key'?'API-Schlüssel ungültig oder kein Guthaben (Einstellungen).':e&&e.code==='network'?'Keine Verbindung zu Claude.':e&&e.code==='not_granted'?'Die Prüfung wurde nicht freigegeben.':e&&e.code==='rate_limited'?'Zu viele Anfragen, bitte kurz warten.':'Prüfung fehlgeschlagen.';
+async function askFollow(c,hist,question){
+ const h=hist.length?'Bisherige Rückfragen:\n'+hist.map(x=>'Frage: '+x.q+'\nAntwort: '+x.a).join('\n')+'\n\n':'';
+ const prompt=`Du bist ein geduldiger Deutschlehrer für einen fortgeschrittenen Lerner (Niveau B2/C1). Der Lerner hat einen Übungssatz zu einem Zielwort geschrieben und Feedback bekommen und stellt nun eine Rückfrage.
+Zielwort: ${c.v.lemma}
+Definition des Lerners: ${c.v.def||'(keine)'}
+Verwendungsnotiz: ${c.v.use||'(keine)'}
+Grammatik-Notiz: ${c.v.note||'(keine)'}
+Originalsatz: ${c.s.text||'(keiner)'}
+Übungssatz des Lerners: ${c.sent}
+Bisheriges Feedback:
+${c.fb}
+
+${h}Neue Frage des Lerners: ${question}
+
+Antworte auf Deutsch (klares B2/C1), kurz und konkret, mit Bezug auf das Zielwort: höchstens 4 Sätze oder 3 Stichpunkte, bei Bedarf mit ein bis zwei kurzen Beispielsätzen. Keine Einleitung, kein JSON. Sag kurz, wenn du dir unsicher bist.`;
+ const r=await smp(prompt,{cache:false});return String((r&&r.text)||'').trim();
+}
+function setupFollow(wrap,th,q,btn){
+ let ctx=null,hist=[];
+ const draw=()=>{th.textContent='';hist.forEach(x=>{const b=document.createElement('div');b.style.margin='8px 0';const qd=document.createElement('div');qd.className='mut';qd.textContent=x.q;const ad=document.createElement('div');ad.style.cssText='white-space:pre-wrap;font:16px/1.5 Georgia,serif';ad.textContent=x.a;b.append(qd,ad);th.appendChild(b)})};
+ const send=async()=>{
+  const text=q.value.trim();if(!text||!ctx||!smp||btn.disabled)return;
+  btn.disabled=true;const slot={q:text,a:'…'};hist.push(slot);q.value='';draw();
+  try{slot.a=await askFollow(ctx,hist.slice(0,-1),text)||'(keine Antwort)'}catch(e){hist.pop();q.value=text;msg(checkErr(e))}
+  btn.disabled=false;draw();
+ };
+ btn.onclick=send;q.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}};
+ return{open(c){ctx=c;hist=[];draw();q.value='';wrap.hidden=false},reset(){ctx=null;hist=[];draw();q.value='';wrap.hidden=true}};
+}
+const fuP=setupFollow($('pfu'),$('pfth'),$('pfq'),$('pfs'));
+const fuR=setupFollow($('rvfu'),$('rvfth'),$('rvfq'),$('rvfs'));
+$('pchk').onclick=async()=>{
+ const f=pr.id&&findV(pr.id);if(!f||!smp)return;const sent=$('ps').value.trim();if(!sent){msg('Bitte zuerst einen Satz eingeben.');return}
+ const{s,v}=f;$('pchk').disabled=true;$('pfb').textContent='Prüfe …';$('psug').hidden=true;fuP.reset();
+ try{
+  const r=await askCheck(v,s,sent);$('pfb').textContent=r.fb;pr.sug=r.sug;fuP.open({v,s,sent,fb:r.fb});
+  if(pr.sug){$('psugt').textContent=pr.sug;$('psug').hidden=false}
+ }catch(e){$('pfb').textContent='';msg(checkErr(e))}
+ $('pchk').disabled=false;
+};
+$('psave').onclick=()=>{
+ const f=pr.id&&findV(pr.id);if(!f)return;const v=f.v;
+ v.def=$('pdef').value.trim();v.use=$('puse').value.trim();if(v.use)delete v.uo;v.note=$('pnote').value.trim();
+ if(pr.whole){v.g=true;v.whole=true}else v.whole=false;
+ db.anki=db.anki||{};delete db.anki[v.id];
+ persist();renderLib();renderPr();msg('Gespeichert. Beim nächsten Anki-Export wird der Eintrag aktualisiert.');
+};
+
+const RV_INT=[1,2,4,8,16,32,64];
+const dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)};
+const rvSet=()=>db.rvset||(db.rvset={newPerDay:10,retire:4});
+const rvMap=()=>db.rv||(db.rv={});
+const ctxKey=k=>/:(gap|src)$/.test(k);
+const grp=k=>k.startsWith('bw:')?k:k.split(':')[0];
+function cardLevel(k){
+ if(k.startsWith('bw:'))return 2;
+ const t=k.split(':').slice(1).join(':');
+ return {gap:1,mean:2,src:2,pron:2,new:3}[t]||(/^(f:|gram$|use$)/.test(t)?3:2);
+}
+function spread(list){
+ const a=list.slice();
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ const cnt=new Map();a.forEach(c=>cnt.set(grp(c.key),(cnt.get(grp(c.key))||0)+1));
+ const out=[];let last=null;
+ while(a.length){
+  const cand=[];let tot=0;
+  a.forEach((c,i)=>{const g=grp(c.key);if(g!==last){const n=cnt.get(g);cand.push([i,n]);tot+=n}});
+  let pick=0;
+  if(cand.length){let r=Math.random()*tot;for(const[ci,n]of cand){r-=n;if(r<=0){pick=ci;break}pick=ci}}
+  const c=a.splice(pick,1)[0];cnt.set(grp(c.key),cnt.get(grp(c.key))-1);out.push(c);last=grp(c.key);
+ }
+ return out;
+}
+function insertRetry(c){
+ const q=rs.q,g=grp(c.key);let i=Math.min(q.length,3+Math.floor(Math.random()*3));
+ for(;i<=q.length;i++){const x=q[i-1],y=q[i];if((!x||grp(x.key)!==g)&&(!y||grp(y.key)!==g)){q.splice(i,0,c);return}}
+ q.push(c);
+}
+function rvQueue(){
+ const t=dayNo(),st=rvSet(),M=rvMap(),due=[],nw=[],keys=new Set(),N=st.unlock==null?3:st.unlock;let intro=0,locked=0;
+ const cards=allCards(),byG=new Map();
+ cards.forEach(c=>{keys.add(c.key);const g=grp(c.key);if(!byG.has(g))byG.set(g,[]);byG.get(g).push(c)});
+ const reached=k=>{const e=M[k];return !!e&&(e[0]>=N||(st.retire&&ctxKey(k)&&e[0]>=st.retire))};
+ const open=new Set();
+ byG.forEach(cs=>{
+  const lv=[...new Set(cs.map(c=>cardLevel(c.key)))].sort((x,y)=>x-y);
+  let ok=true;
+  lv.forEach((L,i)=>{
+   if(i>0&&N>0&&ok)ok=cs.filter(c=>cardLevel(c.key)===lv[i-1]).every(c=>reached(c.key));
+   if(!N||ok)cs.filter(c=>cardLevel(c.key)===L).forEach(c=>open.add(c.key));
+  });
+ });
+ cards.forEach(c=>{const e=M[c.key];
+  if(e){if(e[1]<=t&&!(st.retire&&ctxKey(c.key)&&e[0]>=st.retire))due.push(c)}
+  else if(open.has(c.key))nw.push(c);else locked++});
+ Object.values(M).forEach(e=>{if(e[3]===t)intro++});
+ due.sort((a,b)=>M[a.key][1]-M[b.key][1]);
+ return{due,nw:nw.slice(0,Math.max(0,st.newPerDay-intro)),newAll:nw.length,locked,keys}
+}
+let rs=null;
+function renderRv(){
+ const inS=!!rs&&rs.q.length>0;
+ $('rv-home').hidden=inS;$('rv-card').hidden=!inS;
+ if(inS)return showCard();
+ const st=rvSet(),q=rvQueue(),M=rvMap(),n=q.due.length+q.nw.length;
+ $('rv-sum').innerHTML=(rs&&rs.n?'<div style="margin-bottom:8px">Sitzung fertig: '+rs.n+' Karten, '+rs.ok+' richtig.</div>':'')+(n?'<b>'+n+'</b> Karten heute ('+q.due.length+' fällig, '+q.nw.length+' neu'+(q.newAll>q.nw.length?'; '+(q.newAll-q.nw.length)+' weitere neue warten':'')+')'+(q.locked?'<div class="mut">'+q.locked+' neue Karten warten auf frühere Ebenen.</div>':''):'<span class="mut">Heute ist nichts mehr fällig.</span>');
+ $('rv-start').hidden=!n;
+ const bx=[0,0,0,0,0,0,0];Object.keys(M).forEach(k=>{if(q.keys.has(k))bx[Math.min(7,Math.max(1,M[k][0]))-1]++});
+ $('rv-box').textContent='Stufen 1–7: '+bx.join(' · ');
+ $('rv-new').value=st.newPerDay;$('rv-ret').value=st.retire;$('rv-unl').value=st.unlock==null?3:st.unlock;
+}
+$('rv-new').onchange=()=>{rvSet().newPerDay=Math.max(0,parseInt($('rv-new').value)||0);persist();renderRv()};
+$('rv-unl').onchange=()=>{rvSet().unlock=Math.min(7,Math.max(0,parseInt($('rv-unl').value)||0));persist();renderRv()};
+$('rv-ret').onchange=()=>{rvSet().retire=Math.min(7,Math.max(0,parseInt($('rv-ret').value)||0));persist();renderRv()};
+$('rv-start').onclick=()=>{const q=rvQueue();const all=spread([...q.due,...q.nw]);if(!all.length)return;rs={q:all,n:0,ok:0,total:all.length,retried:new Set(),cur:null};renderRv()};
+$('rv-end').onclick=()=>{if(rs)rs.q=[];renderRv()};
+function showCard(){
+ const c=rs.q[0];rs.cur=c;
+ $('rv-prog').textContent=(rs.n+1)+' / '+(rs.total+rs.retried.size)+(rvMap()[c.key]?'  ·  Stufe '+rvMap()[c.key][0]:'  ·  neu');
+ $('rv-q').textContent=c.q||'';$('rv-f').innerHTML=c.front;$('rv-b').innerHTML=c.back||'<span class="mut">(leer)</span>';
+ $('rv-back').hidden=true;$('rv-show').hidden=false;
+ const isNew=/:new$/.test(c.key)&&!!smp&&!!findV(c.key.split(':')[0]);
+ $('rv-new-in').hidden=!isNew;$('rvs').value='';$('rvfb').textContent='';$('rvn').hidden=true;$('rvdef').value='';$('rvuse').value='';$('rvnote').value='';fuR.reset();$('rv-edit').hidden=true;
+}
+$('rv-show').onclick=()=>{$('rv-back').hidden=false;$('rv-show').hidden=true};
+$('rvc').onclick=async()=>{
+ const c=rs&&rs.cur;if(!c||!smp)return;const sent=$('rvs').value.trim();if(!sent){msg('Bitte zuerst einen Satz eingeben.');return}
+ const f=findV(c.key.split(':')[0]);if(!f)return;$('rvc').disabled=true;$('rvfb').textContent='Prüfe …';fuR.reset();
+ try{const r=await askCheck(f.v,f.s,sent);$('rvfb').textContent=r.fb;fuR.open({v:f.v,s:f.s,sent,fb:r.fb});$('rvdef').value=f.v.def||'';$('rvuse').value=f.v.use||'';$('rvnote').value=f.v.note||'';$('rvwhole').checked=!!(f.v.g&&f.v.whole);$('rvn').hidden=false}catch(e){$('rvfb').textContent='';msg(checkErr(e))}
+ $('rvc').disabled=false;$('rv-back').hidden=false;$('rv-show').hidden=true;
+};
+function grade(ok){
+ const c=rs&&rs.cur;if(!c)return;const t=dayNo(),M=rvMap(),e=M[c.key]||[1,t,0,t];
+ const b=ok?Math.min(7,e[0]+1):1;
+ M[c.key]=[b,t+RV_INT[b-1],(e[2]||0)+1,e[3]||t];
+ (db.rlog=db.rlog||[]).push([Date.now(),c.key,ok?1:0,b]);
+ rs.q.shift();rs.n++;if(ok)rs.ok++;
+ if(!ok&&!rs.retried.has(c.key)){rs.retried.add(c.key);insertRetry(c)}
+ persist();renderRv();
+}
+$('rvnsave').onclick=()=>{
+ const c=rs&&rs.cur,f=c&&findV(c.key.split(':')[0]);if(!f)return;const v=f.v,df=$('rvdef').value.trim(),us=$('rvuse').value.trim(),nt=$('rvnote').value.trim(),wh=$('rvwhole').checked;
+ if(df===(v.def||'')&&us===(v.use||'')&&nt===(v.note||'')&&(!wh||(v.g&&v.whole))){msg('Nichts geändert.');return}
+ v.def=df;v.use=us;if(us)delete v.uo;v.note=nt;if(wh){v.g=true;v.whole=true}
+ db.anki=db.anki||{};delete db.anki[v.id];persist();renderLib();
+ msg('Gespeichert. Beim nächsten Anki-Export wird der Eintrag aktualisiert.');
+};
+
+function edTarget(){
+ const c=rs&&rs.cur;if(!c)return null;
+ if(c.key.startsWith('bw:')){const k=c.key.slice(3),vs=[];db.sentences.forEach(x=>x.vocab.forEach(v=>{if(v.bw&&v.base&&bwKey(v.base)===k)vs.push(v)}));return vs.length?{bw:true,vs}:null}
+ const f=findV(c.key.split(':')[0]);return f?{v:f.v,s:f.s}:null;
+}
+function edState(v){const g=v.gram||{};return{lemma:v.lemma||'',def:v.def||'',use:v.use||'',pron:v.pron||'',note:v.note||'',whole:!!(v.g&&v.whole),cls:g.c||'',gd:clone(g.d||{}),sub:clone(v.sub||{}),types:clone(v.types||{})}}
+function edRender(t,st){
+ const box=$('rv-edit');
+ if(t.bw){const v=t.vs[0];box.innerHTML=`<div class="mut">Basiswort: ${esc(v.base)} (abgeleitet von: ${esc(t.vs.map(x=>x.lemma).join(', '))})</div><div class="mut" style="margin-top:8px">Definition des Basiswortes</div><textarea id="ed-bdef" rows="2" style="min-height:56px">${esc(v.basedef||'')}</textarea><div class="bar"><button class="p" id="ed-save">Speichern</button><button id="ed-close">Schließen</button></div>`;return}
+ const c=cfg.classes.find(x=>x.id===st.cls),fs=c?fieldsOf(c):[];
+ let h=`<div class="mut">Satz (Lücken ändern im Tab „Erfassen“): ${esc(t.s.text||'(Einzelwort)')}</div>
+<div class="mut" style="margin-top:8px">Kartentypen</div><div class="row">${cfg.types.filter(x=>!(t.s.word&&needS(x))).map(x=>`<label class="seg"><input type="checkbox" data-edt="${esc(x.id)}"${st.types[x.id]?' checked':''}><span>${esc(x.label)}</span></label>`).join('')}</div>
+<div class="mut" style="margin-top:8px">Vokabel</div><textarea rows="1" class="ml" id="ed-lemma">${esc(st.lemma)}</textarea>
+<div class="mut" style="margin-top:8px">Bedeutung</div><textarea rows="1" class="ml" id="ed-def">${esc(st.def)}</textarea>
+<div class="mut" style="margin-top:8px">Verwendung</div><textarea id="ed-use" rows="2" style="min-height:56px">${esc(st.use)}</textarea>
+<div class="mut" style="margin-top:8px">Aussprache</div><textarea rows="1" class="ml" id="ed-pron">${esc(st.pron)}</textarea>
+<div class="mut" style="margin-top:8px">Wortart</div><select id="ed-cls"><option value="">–</option>${cfg.classes.map(k=>`<option value="${esc(k.id)}"${k.id===st.cls?' selected':''}>${esc(k.name)}</option>`).join('')}</select>`;
+ fs.forEach((f,i)=>{
+  const val=st.gd[f.l]||'',lab=f.l||'Typ';
+  h+=`<div class="row"><span class="mut" style="min-width:5em">${esc(lab)}</span>`+(f.o?`<select data-edg="${i}"><option value="">–</option>${f.o.map(o=>`<option value="${esc(o)}"${o===val?' selected':''}>${esc(o)}</option>`).join('')}</select>`:`<textarea rows="1" class="ml" data-edg="${i}" style="flex:1">${esc(val)}</textarea>`)+(f.m==='?'?`<label><input type="checkbox" data-eds="${i}"${st.sub[f.l]?' checked':''}> Karte</label>`:'')+'</div>';
+ });
+ h+=`<div class="mut" style="margin-top:8px">Grammatik-Notiz</div><textarea id="ed-note" rows="2" style="min-height:56px">${esc(st.note)}</textarea>
+<div class="row"><label><input type="checkbox" id="ed-whole"${st.whole?' checked':''}> Gesamtkarte (Grammatik)</label></div>
+<div class="bar"><button class="p" id="ed-save">Speichern</button><button id="ed-close">Schließen</button></div>`;
+ box.innerHTML=h;
+}
+function edRead(t){
+ const st={lemma:$('ed-lemma').value.replace(/\s*\n\s*/g,' ').trim(),def:$('ed-def').value.trim(),use:$('ed-use').value.trim(),pron:$('ed-pron').value.trim(),note:$('ed-note').value.trim(),whole:$('ed-whole').checked,cls:$('ed-cls').value,gd:{},sub:{},types:{}};
+ const c=cfg.classes.find(x=>x.id===st.cls),fs=c?fieldsOf(c):[];
+ document.querySelectorAll('#rv-edit [data-edt]').forEach(el=>{st.types[el.dataset.edt]=el.checked});
+ document.querySelectorAll('#rv-edit [data-edg]').forEach(el=>{const f=fs[+el.dataset.edg];if(f&&el.value.trim())st.gd[f.l]=el.value.trim()});
+ document.querySelectorAll('#rv-edit [data-eds]').forEach(el=>{const f=fs[+el.dataset.eds];if(f&&el.checked)st.sub[f.l]=true});
+ return st;
+}
+$('rv-ed').onclick=()=>{
+ const box=$('rv-edit');if(!box.hidden){box.hidden=true;return}
+ const t=edTarget();if(!t){msg('Diese Karte lässt sich nicht bearbeiten.');return}
+ edRender(t,t.bw?null:edState(t.v));box.hidden=false;
+};
+$('rv-edit').onchange=e=>{
+ if(e.target.id!=='ed-cls')return;const t=edTarget();if(!t||t.bw)return;
+ const st=edRead(t);st.gd={};st.sub={};edRender(t,st);
+};
+$('rv-edit').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='ed-close'){$('rv-edit').hidden=true;return}
+ if(b.id!=='ed-save')return;
+ const t=edTarget();if(!t)return;
+ if(t.bw){const d=$('ed-bdef').value.trim();t.vs.forEach(v=>{v.basedef=d});db.anki=db.anki||{};delete db.anki[rs.cur.key]}
+ else{
+  const st=edRead(t),v=t.v;if(st.lemma)v.lemma=st.lemma;
+  v.types=Object.assign({},v.types,st.types);v.def=st.def;v.use=st.use;if(st.use)delete v.uo;v.pron=st.pron;v.note=st.note;v.sub=st.sub;
+  v.gram=st.cls?{c:st.cls,d:st.gd}:{};
+  v.whole=st.whole;if(st.cls||st.whole)v.g=true;
+  db.anki=db.anki||{};delete db.anki[v.id];
+ }
+ persist();renderLib();
+ const all=new Map(allCards().map(x=>[x.key,x])),curKey=rs.cur.key;
+ rs.q=rs.q.map(x=>all.get(x.key)).filter(Boolean);
+ $('rv-edit').hidden=true;
+ if(!all.has(curKey)){msg('Gespeichert. Diese Karte gibt es nun nicht mehr.');renderRv();return}
+ const nc=all.get(curKey);rs.cur=nc;
+ $('rv-q').textContent=nc.q||'';$('rv-f').innerHTML=nc.front;$('rv-b').innerHTML=nc.back||'<span class="mut">(leer)</span>';
+ msg('Gespeichert. Beim nächsten Anki-Export wird der Eintrag aktualisiert.');
+};
+$('rv-yes').onclick=()=>grade(true);$('rv-no').onclick=()=>grade(false);
+$('rv-exp').onclick=async()=>{
+ const q=x=>'"'+String(x).replace(/\t+/g,' ').replace(/\r?\n/g,'<br>').replace(/"/g,'""')+'"';
+ const rows=(db.rlog||[]).map(([ts,k,ok,b])=>{const f=findV(k.split(':')[0]);return[new Date(ts).toISOString(),f?f.v.lemma:k,k.split(':').slice(1).join(':'),ok?'richtig':'falsch',b]});
+ if(!rows.length){msg('Noch kein Verlauf.');return}
+ const txt=['Zeit,Wort,Karte,Ergebnis,Stufe',...rows.map(r=>r.map(q).join(','))].join('\n')+'\n';
+ const r=await saveCSV('lernverlauf.csv',txt);if(r)msg(rows.length+' Wiederholungen gespeichert.');
+};
+
+function mlGrow(el){if(!el.offsetParent)return;el.style.height='auto';const h=el.scrollHeight;if(h>10)el.style.height=(h+2)+'px'}
+const mlRaf=window.requestAnimationFrame?window.requestAnimationFrame.bind(window):(f=>setTimeout(f,16));
+let mlP=false;const mlSoon=()=>{if(mlP)return;mlP=true;mlRaf(()=>{mlP=false;document.querySelectorAll('textarea.ml').forEach(mlGrow)})};
+['input','click','change','focusin','keyup'].forEach(t=>document.addEventListener(t,mlSoon,true));
+new MutationObserver(mlSoon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+mlSoon();
+bootDb();setStatus();
+</script></body></html>
