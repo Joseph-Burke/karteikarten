@@ -122,6 +122,7 @@ summary{cursor:pointer;margin:18px 0 6px}
 <div class="mut" style="margin-top:8px">Verwendung</div><textarea id="rvuse" rows="2" style="min-height:56px" placeholder="z. B. typisch: mit etwas fortfahren"></textarea>
 <div class="mut" style="margin-top:8px">Grammatik</div><textarea id="rvnote" rows="2" style="min-height:56px" placeholder="Grammatik-Notiz, z. B. meist im Plural"></textarea>
 <div class="row"><label><input type="checkbox" id="rvwhole"> Gesamtkarte: Grammatik-Notiz erscheint auf einer Karte</label></div>
+<div class="row"><label><input type="checkbox" id="rvuc"> Verwendungskarte: eigene Karte „Wie wird das Wort verwendet?“</label></div>
 <div class="bar"><button class="p" id="rvnsave">Speichern</button></div></div></div>
 <div class="bar"><button class="p" id="rv-show">Antwort zeigen</button></div>
 <div id="rv-back" hidden><hr><div id="rv-b" style="font:24px Georgia,serif;margin:10px 0"></div>
@@ -142,6 +143,7 @@ summary{cursor:pointer;margin:18px 0 6px}
 <textarea id="pnote" rows="2" style="min-height:56px" placeholder="Grammatik-Notiz, z. B. meist im Plural"></textarea>
 <div id="psug" hidden class="row"><span class="mut">Vorschlag für die Verwendung:</span> <span id="psugt"></span> <button id="psuga">Anhängen</button></div>
 <div class="row"><button class="tgb" id="pwhole" aria-pressed="false">Gesamtkarte (Grammatik)</button><span class="mut">Zeigt Wortart-Angaben und Grammatik-Notiz auf einer Karte.</span></div>
+<div class="row"><button class="tgb" id="puc" aria-pressed="false">Verwendungskarte</button><span class="mut">Eigene Karte „Wie wird das Wort verwendet?“.</span></div>
 <textarea id="ps" placeholder="Eigenen Übungssatz zum Wort einfügen …"></textarea>
 <div class="bar"><button id="pchk">Satz mit Claude prüfen</button><span class="mut" id="pnosmp" hidden>Die Prüfung mit Claude ist nicht eingerichtet (Einstellungen → Claude-Anbindung).</span></div>
 <div id="pfb" style="white-space:pre-wrap;margin:10px 0;font:16px/1.5 Georgia,serif"></div>
@@ -359,6 +361,7 @@ const blanked=(s,v)=>chunks(s.text).map((c,i)=>v.gaps.includes(i)?c.pre+'_____'+
 const marked=(s,v)=>chunks(s.text).map((c,i)=>v.gaps.includes(i)?esc(c.pre)+'<u>'+esc(c.w)+'</u>'+esc(c.post):esc(c.pre+c.w+c.post)).join(' ');
 const fieldsOf=c=>c.spec.split('\n').map(x=>x.trim()).filter(x=>x!=='').map(x=>{let m='',q='',i;if('+?'.includes(x[0])){m=x[0];x=x.slice(1).trim()}i=x.indexOf('>');if(i>=0){q=x.slice(i+1).trim();x=x.slice(0,i).trim()}i=x.indexOf(':');return i<0?{l:x,o:null,m,q}:{l:x.slice(0,i).trim(),o:x.slice(i+1).split('|').map(y=>y.trim()).filter(Boolean),m,q}});
 const cls=v=>cfg.classes.find(x=>x.id===(v.gram||{}).c);
+const useCard=v=>!!(v.uc&&v.use&&v.use.trim());
 const useOn=v=>v.uo===true||(v.uo===undefined&&!!(v.use&&v.use.trim()));
 function gramLines(v){const g=v.gram||{},L=[],c=cls(v);if(c)fieldsOf(c).forEach(f=>{const x=(g.d||{})[f.l];if(x)L.push(f.o?x:(f.l?f.l+': ':'')+x)});if(v.note)L.push(v.note);return L}
 const gramText=v=>gramLines(v).map(x=>esc(x).replace(/\n/g,'<br>')).join('<br>');
@@ -368,7 +371,7 @@ function allCards(){
  const out=[];
  db.sentences.forEach(s=>s.vocab.forEach(v=>{
   subCards(v).forEach(({f,x})=>out.push({key:v.id+':f:'+f.l,q:f.q||f.l+'?',front:esc(v.lemma),back:esc(x)}));
-  if(useOn(v)&&v.use&&v.use.trim())out.push({key:v.id+':use',q:'Wie wird das Wort verwendet?',front:esc(v.lemma),back:esc(v.use).replace(/\n/g,'<br>')});
+  if(useCard(v))out.push({key:v.id+':use',q:'Wie wird das Wort verwendet?',front:esc(v.lemma),back:esc(v.use).replace(/\n/g,'<br>')});
   if(v.g&&v.whole)out.push({key:v.id+':gram',q:'Was ist die Grammatik für dieses Wort?',front:esc(v.lemma),back:gramText(v)});
   cfg.types.forEach(T=>{
   if(!v.types[T.id]||(needS(T)&&!v.gaps.length))return;
@@ -381,6 +384,7 @@ function allCards(){
 }
 function initCfg(){
  cfg=db.cfg||(db.cfg=clone(DEF));
+ db.sentences.forEach(x=>(x.vocab||[]).forEach(v=>{if(v.uc===undefined&&v.use&&v.use.trim())v.uc=!!(db.rv&&db.rv[v.id+':use'])}));
  const ART={m:'der · maskulin',f:'die · feminin',n:'das · neutrum'},VK={stark:'stark',schwach:'schwach',irr:'unregelmäßig'};
  db.sentences.forEach(s=>s.vocab.forEach(v=>{const g=v.gram;
   if(typeof g==='string'){v.note=g;v.gram={}}
@@ -451,7 +455,7 @@ function box(v,vi,t){
 }
 function renderPanels(){
  const tys=cfg.types.filter(t=>!(cur.word&&needS(t)));
- $('panels').innerHTML=cur.vocab.map((v,vi)=>`<div class="pn" data-v="${vi}" style="--h:${hue(vi)}"><div class="ph"><textarea rows="1" class="ml" data-f="lemma" aria-label="Vokabel">${esc(v.lemma)}</textarea><button data-rm="1" aria-label="Vokabel entfernen">×</button></div><div class="row">${tys.map(t=>`<button class="tgb${v.types[t.id]?' on':''}" aria-pressed="${!!v.types[t.id]}" data-tg="${esc(t.id)}">${esc(t.label)}</button>`).join('')}<button class="tgb${v.g?' on':''}" aria-pressed="${!!v.g}" data-tg="_g">Grammatik</button><button class="tgb${useOn(v)?' on':''}" aria-pressed="${useOn(v)}" data-tg="_u">Verwendung</button><button class="tgb${v.bw?' on':''}" aria-pressed="${!!v.bw}" data-tg="_b">Basiswort</button></div>${tys.filter(t=>v.types[t.id]).map(t=>box(v,vi,t)).join('')}${useOn(v)?`<div class="cb"><b>Verwendung</b><textarea rows="2" class="ml" data-f="use" placeholder="Wie wird das Wort verwendet? (typische Wendungen, Register, mehrere Zeilen möglich)">${esc(v.use||'')}</textarea></div>`:''}${v.g?`<div class="cb"><b>Grammatik</b>${gramForm(v,vi)}</div>`:''}${v.bw?bwBox(v):''}</div>`).join('');
+ $('panels').innerHTML=cur.vocab.map((v,vi)=>`<div class="pn" data-v="${vi}" style="--h:${hue(vi)}"><div class="ph"><textarea rows="1" class="ml" data-f="lemma" aria-label="Vokabel">${esc(v.lemma)}</textarea><button data-rm="1" aria-label="Vokabel entfernen">×</button></div><div class="row">${tys.map(t=>`<button class="tgb${v.types[t.id]?' on':''}" aria-pressed="${!!v.types[t.id]}" data-tg="${esc(t.id)}">${esc(t.label)}</button>`).join('')}<button class="tgb${v.g?' on':''}" aria-pressed="${!!v.g}" data-tg="_g">Grammatik</button><button class="tgb${useOn(v)?' on':''}" aria-pressed="${useOn(v)}" data-tg="_u">Verwendung</button><button class="tgb${v.bw?' on':''}" aria-pressed="${!!v.bw}" data-tg="_b">Basiswort</button></div>${tys.filter(t=>v.types[t.id]).map(t=>box(v,vi,t)).join('')}${useOn(v)?`<div class="cb"><b>Verwendung</b><textarea rows="2" class="ml" data-f="use" placeholder="Wie wird das Wort verwendet? (typische Wendungen, Register, mehrere Zeilen möglich)">${esc(v.use||'')}</textarea><div class="row"><button class="tgb${v.uc?' on':''}" aria-pressed="${!!v.uc}" data-uc="1">+ Karte</button><span class="mut">Ohne Karte bleibt die Verwendung nur als Notiz gespeichert.</span></div></div>`:''}${v.g?`<div class="cb"><b>Grammatik</b>${gramForm(v,vi)}</div>`:''}${v.bw?bwBox(v):''}</div>`).join('');
 }
 const vOf=t=>cur.vocab[+t.closest('.pn').dataset.v];
 $('panels').oninput=e=>{const t=e.target;if(t.type==='radio')return;const v=vOf(t);
@@ -468,6 +472,7 @@ $('panels').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=
  else if(b.dataset.tg==='_b'){v.bw=!v.bw;renderPanels()}
  else if(b.dataset.sub!=null){v.sub=v.sub||{};v.sub[b.dataset.sub]=!v.sub[b.dataset.sub];renderPanels()}
  else if(b.dataset.whole){v.whole=!v.whole;renderPanels()}
+ else if(b.dataset.uc){v.uc=!v.uc;renderPanels()}
  else if(b.dataset.tg){v.types[b.dataset.tg]=!v.types[b.dataset.tg];renderPanels()}
  else if(b.dataset.rm){cur.vocab.splice(+b.closest('.pn').dataset.v,1);renderChips();renderPanels()}
 };
@@ -614,7 +619,7 @@ function ankiRows(onlyNew){
   subCards(v).forEach(({f:fd,x})=>{const k=GMAP[fd.l];if(k)f[k]=esc(x)});
   f.Info=gramLines(v).map(x=>esc(x).replace(/\n/g,'<br>')).join('<br>');
   if(v.g&&v.whole&&f.Info)f.KarteGrammatik='1';
-  if(useOn(v)&&v.use&&v.use.trim())f.Verwendung=esc(v.use.trim()).replace(/\n/g,'<br>');
+  if(useCard(v))f.Verwendung=esc(v.use.trim()).replace(/\n/g,'<br>');
   if(!GATE.some(k=>f[k]))return;
   const tags=[],c=cls(v);
   if(src.length)tags.push('Quelle::'+src.map(tagOf).join('::'));
@@ -683,14 +688,15 @@ function renderPr(){
  const f=pr.id&&findV(pr.id);$('pdet').hidden=!f;
  if(f){const{s,v}=f;
   $('ptitle').textContent=v.lemma;$('pctx').textContent=s.text||'';
-  if(pr.shown!==pr.id){pr.shown=pr.id;$('pdef').value=v.def||'';$('puse').value=v.use||'';$('pnote').value=v.note||'';$('ps').value='';$('pfb').textContent='';$('psug').hidden=true;pr.sug='';pr.whole=!!(v.g&&v.whole)}
-  $('pwhole').classList.toggle('on',pr.whole);$('pwhole').setAttribute('aria-pressed',pr.whole);
+  if(pr.shown!==pr.id){pr.shown=pr.id;$('pdef').value=v.def||'';$('puse').value=v.use||'';$('pnote').value=v.note||'';$('ps').value='';$('pfb').textContent='';$('psug').hidden=true;pr.sug='';pr.uc=!!v.uc;pr.whole=!!(v.g&&v.whole)}
+  $('puc').classList.toggle('on',pr.uc);$('puc').setAttribute('aria-pressed',!!pr.uc);$('pwhole').classList.toggle('on',pr.whole);$('pwhole').setAttribute('aria-pressed',pr.whole);
   $('pchk').hidden=!smp;$('pnosmp').hidden=!!smp;
  }
 }
 $('pq').oninput=renderPr;
 $('plist').onclick=e=>{const id=e.target.dataset.pv;if(!id)return;if(pr.id!==id)fuP.reset();pr.id=id;renderPr()};
 $('pwhole').onclick=()=>{pr.whole=!pr.whole;renderPr()};
+$('puc').onclick=()=>{pr.uc=!pr.uc;renderPr()};
 $('psuga').onclick=()=>{if(pr.sug)$('puse').value=[$('puse').value.trim(),pr.sug].filter(Boolean).join('\n');$('psug').hidden=true};
 async function askCheck(v,s,sent){
  const prompt=`Du bist ein geduldiger Deutschlehrer für einen fortgeschrittenen Lerner (Niveau B2/C1), der Übungssätze mit neuem Wortschatz schreibt.
@@ -756,7 +762,7 @@ $('pchk').onclick=async()=>{
 };
 $('psave').onclick=()=>{
  const f=pr.id&&findV(pr.id);if(!f)return;const v=f.v;
- v.def=$('pdef').value.trim();v.use=$('puse').value.trim();if(v.use)delete v.uo;v.note=$('pnote').value.trim();
+ v.def=$('pdef').value.trim();v.use=$('puse').value.trim();v.uc=!!pr.uc;v.note=$('pnote').value.trim();
  if(pr.whole){v.g=true;v.whole=true}else v.whole=false;
  db.anki=db.anki||{};delete db.anki[v.id];
  persist();renderLib();renderPr();msg('Gespeichert. Beim nächsten Anki-Export wird der Eintrag aktualisiert.');
@@ -842,7 +848,7 @@ $('rv-show').onclick=()=>{$('rv-back').hidden=false;$('rv-show').hidden=true};
 $('rvc').onclick=async()=>{
  const c=rs&&rs.cur;if(!c||!smp)return;const sent=$('rvs').value.trim();if(!sent){msg('Bitte zuerst einen Satz eingeben.');return}
  const f=findV(c.key.split(':')[0]);if(!f)return;$('rvc').disabled=true;$('rvfb').textContent='Prüfe …';fuR.reset();
- try{const r=await askCheck(f.v,f.s,sent);$('rvfb').textContent=r.fb;fuR.open({v:f.v,s:f.s,sent,fb:r.fb});$('rvdef').value=f.v.def||'';$('rvuse').value=f.v.use||'';$('rvnote').value=f.v.note||'';$('rvwhole').checked=!!(f.v.g&&f.v.whole);$('rvn').hidden=false}catch(e){$('rvfb').textContent='';msg(checkErr(e))}
+ try{const r=await askCheck(f.v,f.s,sent);$('rvfb').textContent=r.fb;fuR.open({v:f.v,s:f.s,sent,fb:r.fb});$('rvdef').value=f.v.def||'';$('rvuse').value=f.v.use||'';$('rvnote').value=f.v.note||'';$('rvwhole').checked=!!(f.v.g&&f.v.whole);$('rvuc').checked=!!f.v.uc;$('rvn').hidden=false}catch(e){$('rvfb').textContent='';msg(checkErr(e))}
  $('rvc').disabled=false;$('rv-back').hidden=false;$('rv-show').hidden=true;
 };
 function grade(ok){
@@ -855,28 +861,40 @@ function grade(ok){
  persist();renderRv();
 }
 $('rvnsave').onclick=()=>{
- const c=rs&&rs.cur,f=c&&findV(c.key.split(':')[0]);if(!f)return;const v=f.v,df=$('rvdef').value.trim(),us=$('rvuse').value.trim(),nt=$('rvnote').value.trim(),wh=$('rvwhole').checked;
- if(df===(v.def||'')&&us===(v.use||'')&&nt===(v.note||'')&&(!wh||(v.g&&v.whole))){msg('Nichts geändert.');return}
- v.def=df;v.use=us;if(us)delete v.uo;v.note=nt;if(wh){v.g=true;v.whole=true}
+ const c=rs&&rs.cur,f=c&&findV(c.key.split(':')[0]);if(!f)return;const v=f.v,df=$('rvdef').value.trim(),us=$('rvuse').value.trim(),nt=$('rvnote').value.trim(),wh=$('rvwhole').checked,uc=$('rvuc').checked;
+ if(df===(v.def||'')&&us===(v.use||'')&&nt===(v.note||'')&&(!wh||(v.g&&v.whole))&&uc===!!v.uc){msg('Nichts geändert.');return}
+ v.def=df;v.use=us;v.uc=uc;v.note=nt;if(wh){v.g=true;v.whole=true}
  db.anki=db.anki||{};delete db.anki[v.id];persist();renderLib();
  msg('Gespeichert. Beim nächsten Anki-Export wird der Eintrag aktualisiert.');
 };
 
+function remapGaps(oldText,newText,vocab){
+ const o=chunks(oldText||'').map(c=>c.w),n=chunks(newText||'').map(c=>c.w);
+ const L=Array.from({length:o.length+1},()=>new Array(n.length+1).fill(0));
+ for(let i=o.length-1;i>=0;i--)for(let j=n.length-1;j>=0;j--)L[i][j]=o[i]===n[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ const map=new Map();let i=0,j=0;
+ while(i<o.length&&j<n.length){if(o[i]===n[j]){map.set(i,j);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+ const lost=[];
+ vocab.forEach(v=>{const g=[];(v.gaps||[]).forEach(k=>{if(map.has(k))g.push(map.get(k));else lost.push(o[k])});v.gaps=g});
+ return lost;
+}
+let lostG=[];
 function edTarget(){
  const c=rs&&rs.cur;if(!c)return null;
  if(c.key.startsWith('bw:')){const k=c.key.slice(3),vs=[];db.sentences.forEach(x=>x.vocab.forEach(v=>{if(v.bw&&v.base&&bwKey(v.base)===k)vs.push(v)}));return vs.length?{bw:true,vs}:null}
  const f=findV(c.key.split(':')[0]);return f?{v:f.v,s:f.s}:null;
 }
-function edState(v){const g=v.gram||{};return{lemma:v.lemma||'',def:v.def||'',use:v.use||'',pron:v.pron||'',note:v.note||'',whole:!!(v.g&&v.whole),cls:g.c||'',gd:clone(g.d||{}),sub:clone(v.sub||{}),types:clone(v.types||{})}}
+function edState(v){const g=v.gram||{};return{lemma:v.lemma||'',def:v.def||'',use:v.use||'',pron:v.pron||'',note:v.note||'',whole:!!(v.g&&v.whole),cls:g.c||'',gd:clone(g.d||{}),sub:clone(v.sub||{}),types:clone(v.types||{}),uc:!!v.uc}}
 function edRender(t,st){
  const box=$('rv-edit');
  if(t.bw){const v=t.vs[0];box.innerHTML=`<div class="mut">Basiswort: ${esc(v.base)} (abgeleitet von: ${esc(t.vs.map(x=>x.lemma).join(', '))})</div><div class="mut" style="margin-top:8px">Definition des Basiswortes</div><textarea id="ed-bdef" rows="2" style="min-height:56px">${esc(v.basedef||'')}</textarea><div class="bar"><button class="p" id="ed-save">Speichern</button><button id="ed-close">Schließen</button></div>`;return}
  const c=cfg.classes.find(x=>x.id===st.cls),fs=c?fieldsOf(c):[];
- let h=`<div class="mut">Satz (Lücken ändern im Tab „Erfassen“): ${esc(t.s.text||'(Einzelwort)')}</div>
+ let h=(t.s.word?`<div class="mut">Einzelwort ohne Satz</div>`:`<div class="mut">Satz</div><textarea rows="2" class="ml" id="ed-text">${esc(t.s.text||'')}</textarea><div class="mut" id="ed-tnote">Gilt für alle Wörter dieses Satzes. Die Lücken folgen den Wörtern; entfällt ein Wort, geht seine Lücke verloren.</div>`)+`
 <div class="mut" style="margin-top:8px">Kartentypen</div><div class="row">${cfg.types.filter(x=>!(t.s.word&&needS(x))).map(x=>`<label class="seg"><input type="checkbox" data-edt="${esc(x.id)}"${st.types[x.id]?' checked':''}><span>${esc(x.label)}</span></label>`).join('')}</div>
 <div class="mut" style="margin-top:8px">Vokabel</div><textarea rows="1" class="ml" id="ed-lemma">${esc(st.lemma)}</textarea>
 <div class="mut" style="margin-top:8px">Bedeutung</div><textarea rows="1" class="ml" id="ed-def">${esc(st.def)}</textarea>
 <div class="mut" style="margin-top:8px">Verwendung</div><textarea id="ed-use" rows="2" style="min-height:56px">${esc(st.use)}</textarea>
+<div class="row"><label><input type="checkbox" id="ed-uc"${st.uc?' checked':''}> Verwendungskarte</label></div>
 <div class="mut" style="margin-top:8px">Aussprache</div><textarea rows="1" class="ml" id="ed-pron">${esc(st.pron)}</textarea>
 <div class="mut" style="margin-top:8px">Wortart</div><select id="ed-cls"><option value="">–</option>${cfg.classes.map(k=>`<option value="${esc(k.id)}"${k.id===st.cls?' selected':''}>${esc(k.name)}</option>`).join('')}</select>`;
  fs.forEach((f,i)=>{
@@ -889,7 +907,7 @@ function edRender(t,st){
  box.innerHTML=h;
 }
 function edRead(t){
- const st={lemma:$('ed-lemma').value.replace(/\s*\n\s*/g,' ').trim(),def:$('ed-def').value.trim(),use:$('ed-use').value.trim(),pron:$('ed-pron').value.trim(),note:$('ed-note').value.trim(),whole:$('ed-whole').checked,cls:$('ed-cls').value,gd:{},sub:{},types:{}};
+ const st={lemma:$('ed-lemma').value.replace(/\s*\n\s*/g,' ').trim(),def:$('ed-def').value.trim(),use:$('ed-use').value.trim(),pron:$('ed-pron').value.trim(),note:$('ed-note').value.trim(),whole:$('ed-whole').checked,uc:$('ed-uc').checked,cls:$('ed-cls').value,gd:{},sub:{},types:{}};
  const c=cfg.classes.find(x=>x.id===st.cls),fs=c?fieldsOf(c):[];
  document.querySelectorAll('#rv-edit [data-edt]').forEach(el=>{st.types[el.dataset.edt]=el.checked});
  document.querySelectorAll('#rv-edit [data-edg]').forEach(el=>{const f=fs[+el.dataset.edg];if(f&&el.value.trim())st.gd[f.l]=el.value.trim()});
@@ -909,23 +927,26 @@ $('rv-edit').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.id==='ed-close'){$('rv-edit').hidden=true;return}
  if(b.id!=='ed-save')return;
- const t=edTarget();if(!t)return;
+ const t=edTarget();if(!t)return;lostG=[];
  if(t.bw){const d=$('ed-bdef').value.trim();t.vs.forEach(v=>{v.basedef=d});db.anki=db.anki||{};delete db.anki[rs.cur.key]}
  else{
   const st=edRead(t),v=t.v;if(st.lemma)v.lemma=st.lemma;
-  v.types=Object.assign({},v.types,st.types);v.def=st.def;v.use=st.use;if(st.use)delete v.uo;v.pron=st.pron;v.note=st.note;v.sub=st.sub;
+  v.types=Object.assign({},v.types,st.types);v.def=st.def;v.use=st.use;v.uc=st.uc;v.pron=st.pron;v.note=st.note;v.sub=st.sub;
   v.gram=st.cls?{c:st.cls,d:st.gd}:{};
   v.whole=st.whole;if(st.cls||st.whole)v.g=true;
   db.anki=db.anki||{};delete db.anki[v.id];
+  const te=$('ed-text');
+  if(te&&!t.s.word){const nt=te.value.replace(/\s+/g,' ').trim();
+   if(nt&&nt!==(t.s.text||'')){lostG=remapGaps(t.s.text,nt,t.s.vocab);t.s.text=nt;t.s.vocab.forEach(x=>{db.anki[x.id]&&delete db.anki[x.id]})}}
  }
  persist();renderLib();
  const all=new Map(allCards().map(x=>[x.key,x])),curKey=rs.cur.key;
  rs.q=rs.q.map(x=>all.get(x.key)).filter(Boolean);
  $('rv-edit').hidden=true;
- if(!all.has(curKey)){msg('Gespeichert. Diese Karte gibt es nun nicht mehr.');renderRv();return}
+ if(!all.has(curKey)){msg('Gespeichert. Diese Karte gibt es nun nicht mehr.'+(lostG.length?' Lücke entfallen: '+lostG.join(', ')+'. Bitte neu markieren (Tab „Erfassen“).':''));renderRv();return}
  const nc=all.get(curKey);rs.cur=nc;
  $('rv-q').textContent=nc.q||'';$('rv-f').innerHTML=nc.front;$('rv-b').innerHTML=nc.back||'<span class="mut">(leer)</span>';
- msg('Gespeichert. Beim nächsten Anki-Export wird der Eintrag aktualisiert.');
+ msg(lostG.length?'Gespeichert. Lücke entfallen: '+lostG.join(', ')+'. Bitte im Tab „Erfassen“ neu markieren.':'Gespeichert. Beim nächsten Anki-Export wird der Eintrag aktualisiert.');
 };
 $('rv-yes').onclick=()=>grade(true);$('rv-no').onclick=()=>grade(false);
 $('rv-exp').onclick=async()=>{
