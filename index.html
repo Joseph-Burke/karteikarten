@@ -870,12 +870,24 @@ $('rvnsave').onclick=()=>{
 
 function remapGaps(oldText,newText,vocab){
  const o=chunks(oldText||'').map(c=>c.w),n=chunks(newText||'').map(c=>c.w);
- const L=Array.from({length:o.length+1},()=>new Array(n.length+1).fill(0));
- for(let i=o.length-1;i>=0;i--)for(let j=n.length-1;j>=0;j--)L[i][j]=o[i]===n[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
- const map=new Map();let i=0,j=0;
- while(i<o.length&&j<n.length){if(o[i]===n[j]){map.set(i,j);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+ const map=new Map();
+ if(o.length===n.length)o.forEach((_,k)=>map.set(k,k));
+ else{
+  const L=Array.from({length:o.length+1},()=>new Array(n.length+1).fill(0));
+  for(let i=o.length-1;i>=0;i--)for(let j=n.length-1;j>=0;j--)L[i][j]=o[i]===n[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const pairs=[];let i=0,j=0;
+  while(i<o.length&&j<n.length){if(o[i]===n[j]){pairs.push([i,j]);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  pairs.push([o.length,n.length]);
+  let pi=0,pj=0;
+  pairs.forEach(([mi,mj])=>{
+   const k=Math.min(mi-pi,mj-pj);
+   for(let t=0;t<k;t++)map.set(pi+t,pj+t);
+   if(mi<o.length)map.set(mi,mj);
+   pi=mi+1;pj=mj+1;
+  });
+ }
  const lost=[];
- vocab.forEach(v=>{const g=[];(v.gaps||[]).forEach(k=>{if(map.has(k))g.push(map.get(k));else lost.push(o[k])});v.gaps=g});
+ vocab.forEach(v=>{const g=[];(v.gaps||[]).forEach(k=>{if(map.has(k)&&!g.includes(map.get(k)))g.push(map.get(k));else if(!map.has(k))lost.push(o[k])});v.gaps=g.sort((x,y)=>x-y)});
  return lost;
 }
 let lostG=[];
@@ -889,7 +901,7 @@ function edRender(t,st){
  const box=$('rv-edit');
  if(t.bw){const v=t.vs[0];box.innerHTML=`<div class="mut">Basiswort: ${esc(v.base)} (abgeleitet von: ${esc(t.vs.map(x=>x.lemma).join(', '))})</div><div class="mut" style="margin-top:8px">Definition des Basiswortes</div><textarea id="ed-bdef" rows="2" style="min-height:56px">${esc(v.basedef||'')}</textarea><div class="bar"><button class="p" id="ed-save">Speichern</button><button id="ed-close">Schließen</button></div>`;return}
  const c=cfg.classes.find(x=>x.id===st.cls),fs=c?fieldsOf(c):[];
- let h=(t.s.word?`<div class="mut">Einzelwort ohne Satz</div>`:`<div class="mut">Satz</div><textarea rows="2" class="ml" id="ed-text">${esc(t.s.text||'')}</textarea><div class="mut" id="ed-tnote">Gilt für alle Wörter dieses Satzes. Die Lücken folgen den Wörtern; entfällt ein Wort, geht seine Lücke verloren.</div>`)+`
+ let h=(t.s.word?`<div class="mut">Einzelwort ohne Satz</div>`:`<div class="mut">Satz</div><textarea rows="2" class="ml" id="ed-text">${esc(t.s.text||'')}</textarea><div class="mut" id="ed-tnote">Gilt für alle Wörter dieses Satzes. Die Lücken bleiben an ihrer Stelle, auch wenn du ein Wort korrigierst; nur wenn ein Wort ganz entfällt, geht seine Lücke verloren.</div>`)+`
 <div class="mut" style="margin-top:8px">Kartentypen</div><div class="row">${cfg.types.filter(x=>!(t.s.word&&needS(x))).map(x=>`<label class="seg"><input type="checkbox" data-edt="${esc(x.id)}"${st.types[x.id]?' checked':''}><span>${esc(x.label)}</span></label>`).join('')}</div>
 <div class="mut" style="margin-top:8px">Vokabel</div><textarea rows="1" class="ml" id="ed-lemma">${esc(st.lemma)}</textarea>
 <div class="mut" style="margin-top:8px">Bedeutung</div><textarea rows="1" class="ml" id="ed-def">${esc(st.def)}</textarea>
