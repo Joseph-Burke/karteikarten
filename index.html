@@ -98,7 +98,7 @@ summary{cursor:pointer;margin:18px 0 6px}
 
 <section data-s="lernen" hidden>
 <div id="rv-home">
-<h2>Heute</h2><div id="rv-sum"></div>
+<h2>Heute</h2><div class="row"><label>Kartentyp <select id="rv-flt"></select></label></div><div id="rv-sum"></div>
 <div class="bar"><button class="p" id="rv-start">Starten</button></div>
 <div class="mut" id="rv-box" style="margin-top:8px"></div>
 <details><summary>Einstellungen und Export</summary>
@@ -819,22 +819,31 @@ function rvQueue(){
  due.sort((a,b)=>M[a.key][1]-M[b.key][1]);
  return{due,nw:nw.slice(0,Math.max(0,st.newPerDay-intro)),newAll:nw.length,locked,keys}
 }
-let rs=null;
+let rs=null,rvFlt='';
+function catOf(k){if(k.startsWith('bw:'))return'bw';const t=k.split(':').slice(1).join(':');return t.startsWith('f:')?'f':t}
+function catLabel(c){const T=cfg.types.find(x=>x.id===c);return T?T.label:({bw:'Basiswörter',f:'Grammatik (Teilkarten)',gram:'Grammatik (Gesamtkarte)',use:'Verwendung'}[c]||c)}
 function renderRv(){
  const inS=!!rs&&rs.q.length>0;
  $('rv-home').hidden=inS;$('rv-card').hidden=!inS;
  if(inS)return showCard();
- const st=rvSet(),q=rvQueue(),M=rvMap(),n=q.due.length+q.nw.length;
+ const st=rvSet(),q0=rvQueue(),M=rvMap(),cnt=new Map();
+ [...q0.due,...q0.nw].forEach(c=>{const k=catOf(c.key);cnt.set(k,(cnt.get(k)||0)+1)});
+ if(rvFlt&&!cnt.has(rvFlt))rvFlt='';
+ $('rv-flt').innerHTML='<option value="">Alle ('+(q0.due.length+q0.nw.length)+')</option>'+[...cnt].map(([k,n])=>`<option value="${esc(k)}"${k===rvFlt?' selected':''}>${esc(catLabel(k))} (${n})</option>`).join('');
+ const q=rvFlt?{...q0,due:q0.due.filter(c=>catOf(c.key)===rvFlt),nw:q0.nw.filter(c=>catOf(c.key)===rvFlt),locked:0}:q0;
+ if(rvFlt)q.newAll=q.nw.length;
+ const n=q.due.length+q.nw.length;
  $('rv-sum').innerHTML=(rs&&rs.n?'<div style="margin-bottom:8px">Sitzung fertig: '+rs.n+' Karten, '+rs.ok+' richtig.</div>':'')+(n?'<b>'+n+'</b> Karten heute ('+q.due.length+' fällig, '+q.nw.length+' neu'+(q.newAll>q.nw.length?'; '+(q.newAll-q.nw.length)+' weitere neue warten':'')+')'+(q.locked?'<div class="mut">'+q.locked+' neue Karten warten auf frühere Ebenen.</div>':''):'<span class="mut">Heute ist nichts mehr fällig.</span>');
  $('rv-start').hidden=!n;
  const bx=[0,0,0,0,0,0,0];Object.keys(M).forEach(k=>{if(q.keys.has(k))bx[Math.min(7,Math.max(1,M[k][0]))-1]++});
  $('rv-box').textContent='Stufen 1–7: '+bx.join(' · ');
  $('rv-new').value=st.newPerDay;$('rv-ret').value=st.retire;$('rv-unl').value=st.unlock==null?3:st.unlock;
 }
+$('rv-flt').onchange=()=>{rvFlt=$('rv-flt').value;renderRv()};
 $('rv-new').onchange=()=>{rvSet().newPerDay=Math.max(0,parseInt($('rv-new').value)||0);persist();renderRv()};
 $('rv-unl').onchange=()=>{rvSet().unlock=Math.min(7,Math.max(0,parseInt($('rv-unl').value)||0));persist();renderRv()};
 $('rv-ret').onchange=()=>{rvSet().retire=Math.min(7,Math.max(0,parseInt($('rv-ret').value)||0));persist();renderRv()};
-$('rv-start').onclick=()=>{const q=rvQueue();const all=spread([...q.due,...q.nw]);if(!all.length)return;rs={q:all,n:0,ok:0,total:all.length,retried:new Set(),cur:null};renderRv()};
+$('rv-start').onclick=()=>{const q=rvQueue();const all=spread([...q.due,...q.nw].filter(c=>!rvFlt||catOf(c.key)===rvFlt));if(!all.length)return;rs={q:all,n:0,ok:0,total:all.length,retried:new Set(),cur:null};renderRv()};
 $('rv-end').onclick=()=>{if(rs)rs.q=[];renderRv()};
 function showCard(){
  const c=rs.q[0];rs.cur=c;
